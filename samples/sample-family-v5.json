@@ -1,0 +1,205 @@
+{
+  "people": [
+    {
+      "id": "p1",
+      "name": "架空 一郎",
+      "role": "祖父",
+      "gender": "男性",
+      "birth": "1932-04-10",
+      "era": "昭和",
+      "photoNote": "架空のアルバム1冊目",
+      "photoData": "",
+      "job": "大工",
+      "trait": "手先が器用"
+    },
+    {
+      "id": "p2",
+      "name": "架空 花",
+      "role": "祖母",
+      "gender": "女性",
+      "birth": "1935-09-02",
+      "era": "昭和",
+      "photoNote": "",
+      "photoData": "",
+      "job": "和裁士",
+      "trait": "歌が好き"
+    },
+    {
+      "id": "p3",
+      "name": "架空 次郎",
+      "role": "大叔父",
+      "gender": "男性",
+      "birth": "1938-01-25",
+      "era": "昭和",
+      "photoNote": "",
+      "photoData": "",
+      "job": "漁師",
+      "trait": "話し好き"
+    },
+    {
+      "id": "p4",
+      "name": "架空 健",
+      "role": "父",
+      "gender": "男性",
+      "birth": "1960-06-15",
+      "era": "昭和",
+      "photoNote": "",
+      "photoData": "",
+      "job": "教師",
+      "trait": "読書家"
+    },
+    {
+      "id": "p5",
+      "name": "架空 優子",
+      "role": "母",
+      "gender": "女性",
+      "birth": "1962-11-03",
+      "era": "昭和",
+      "photoNote": "",
+      "photoData": "",
+      "job": "看護師",
+      "trait": "世話好き"
+    },
+    {
+      "id": "p6",
+      "name": "見本 恵",
+      "role": "叔母",
+      "gender": "女性",
+      "birth": "1964-02-20",
+      "era": "昭和",
+      "photoNote": "",
+      "photoData": "",
+      "job": "料理人",
+      "trait": "行動派"
+    },
+    {
+      "id": "p7",
+      "name": "架空 空",
+      "role": "本人",
+      "gender": "その他",
+      "birth": "1990-07-07",
+      "era": "平成",
+      "photoNote": "",
+      "photoData": "",
+      "job": "デザイナー",
+      "trait": "絵が得意"
+    },
+    {
+      "id": "p8",
+      "name": "架空 海",
+      "role": "妹",
+      "gender": "女性",
+      "birth": "1993-03-12",
+      "era": "平成",
+      "photoNote": "",
+      "photoData": "",
+      "job": "研究員",
+      "trait": "好奇心旺盛"
+    },
+    {
+      "id": "p9",
+      "name": "架空 陸",
+      "role": "弟（養子）",
+      "gender": "男性",
+      "birth": "1996-10-30",
+      "era": "平成",
+      "photoNote": "",
+      "photoData": "",
+      "job": "",
+      "trait": "走るのが速い"
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "spouse",
+      "fromId": "p1",
+      "toId": "p2",
+      "note": ""
+    },
+    {
+      "id": "r2",
+      "type": "sibling",
+      "fromId": "p1",
+      "toId": "p3",
+      "note": "両親が未登録のため直接登録"
+    },
+    {
+      "id": "r3",
+      "type": "parent_child",
+      "fromId": "p1",
+      "toId": "p4",
+      "note": ""
+    },
+    {
+      "id": "r4",
+      "type": "parent_child",
+      "fromId": "p2",
+      "toId": "p4",
+      "note": ""
+    },
+    {
+      "id": "r5",
+      "type": "parent_child",
+      "fromId": "p1",
+      "toId": "p6",
+      "note": ""
+    },
+    {
+      "id": "r6",
+      "type": "parent_child",
+      "fromId": "p2",
+      "toId": "p6",
+      "note": ""
+    },
+    {
+      "id": "r7",
+      "type": "spouse",
+      "fromId": "p4",
+      "toId": "p5",
+      "note": ""
+    },
+    {
+      "id": "r8",
+      "type": "parent_child",
+      "fromId": "p4",
+      "toId": "p7",
+      "note": ""
+    },
+    {
+      "id": "r9",
+      "type": "parent_child",
+      "fromId": "p5",
+      "toId": "p7",
+      "note": ""
+    },
+    {
+      "id": "r10",
+      "type": "parent_child",
+      "fromId": "p4",
+      "toId": "p8",
+      "note": ""
+    },
+    {
+      "id": "r11",
+      "type": "parent_child",
+      "fromId": "p5",
+      "toId": "p8",
+      "note": ""
+    },
+    {
+      "id": "r12",
+      "type": "adopt",
+      "fromId": "p4",
+      "toId": "p9",
+      "note": ""
+    },
+    {
+      "id": "r13",
+      "type": "adopt",
+      "fromId": "p5",
+      "toId": "p9",
+      "note": ""
+    }
+  ]
+}
