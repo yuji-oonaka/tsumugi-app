@@ -487,14 +487,39 @@ button.danger:not(:disabled):hover {
   border: 0;
 }
 
-.adopted {
-  margin-left: 8px;
+.relative {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  align-items: baseline;
+  padding-bottom: 4px;
+}
+
+/* 短ければ名前と同じ行に、長いメモなら次の行に置く */
+.relation-record {
+  display: flex;
+  flex: 1 1 auto;
+  max-width: 100%;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
   color: var(--ink-soft);
   font-size: 13px;
 }
 
+.relation-record span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.relation-record .link {
+  flex: none;
+  min-height: 24px;
+}
+
 .drawer-edit {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -573,6 +598,44 @@ dialog h2 {
   padding: 12px 20px;
   background: var(--surface);
   border-top: 1px solid var(--rule);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.choice label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+}
+
+.choice input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--indigo);
+}
+
+.caution {
+  padding: 8px 12px;
+  background: #f6e9c8;
+  border-radius: 6px;
+}
+
+.push-left {
+  margin-right: auto;
 }
 
 .error {

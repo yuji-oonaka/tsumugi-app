@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { TopRelation } from "../domain/topRelations";
-import type { Person, RelationType } from "../domain/types";
+import { RELATION_TYPES, type Person } from "../domain/types";
 import type { ViewMode } from "../domain/viewScope";
 import {
   CARD_HEIGHT,
@@ -9,6 +9,7 @@ import {
 } from "../layout/computeTreeLayout";
 import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
+import { RELATION_TYPE_LABELS } from "./relationLabels";
 
 const TOP_RELATION_LABELS: Record<TopRelation, string> = {
   self: "基準",
@@ -120,22 +121,15 @@ export function TreeView({
   );
 }
 
-const LEGEND: { type: RelationType; label: string }[] = [
-  { type: "parent_child", label: "実親子" },
-  { type: "adopt", label: "養親子" },
-  { type: "spouse", label: "配偶" },
-  { type: "sibling", label: "兄弟姉妹" },
-];
-
 export function TreeLegend({ shown, total }: { shown: number; total: number }) {
   return (
     <footer className="legend">
-      {LEGEND.map(({ type, label }) => (
+      {RELATION_TYPES.map((type) => (
         <span key={type}>
           <svg width="36" height="8" aria-hidden="true">
             <path className={`line ${type}`} d="M0 4H36" />
           </svg>
-          {label}
+          {RELATION_TYPE_LABELS[type]}
         </span>
       ))}
       <span className="count">

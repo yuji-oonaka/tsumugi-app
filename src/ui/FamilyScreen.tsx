@@ -1,8 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { createPerson } from "../domain/editPeople";
+import {
+  addPerson,
+  createPerson,
+  removePerson,
+  updatePerson,
+} from "../domain/editPeople";
 import { getFocusNeighbors } from "../domain/focusNeighbors";
 import { getTopRelations } from "../domain/topRelations";
-import type { FamilyData, Person } from "../domain/types";
+import type { FamilyData, Person, Relation } from "../domain/types";
 import { selectVisible } from "../domain/viewScope";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
 import type { Settings } from "../state/settings";
@@ -10,6 +15,11 @@ import { displayName } from "./displayName";
 import { DeletePersonDialog, DiscardDialog } from "./EditDialogs";
 import { PersonDrawer } from "./PersonDrawer";
 import { PersonForm } from "./PersonForm";
+import {
+  AddRelationDialog,
+  EditRelationDialog,
+  type ApplyChange,
+} from "./RelationDialogs";
 import { RelativeChips } from "./RelativeChips";
 import { Toolbar } from "./Toolbar";
 import { TreeLegend, TreeView } from "./TreeView";
@@ -37,10 +47,7 @@ interface FamilyScreenProps {
   onChangePassword: () => void;
   onImport: () => void;
   onUndo: () => void;
-  // 保存に失敗したら例外を投げる
-  onAddPerson: (person: Person) => Promise<void>;
-  onUpdatePerson: (person: Person) => Promise<void>;
-  onRemovePerson: (person: Person) => Promise<void>;
+  onApply: ApplyChange;
 }
 
 export function FamilyScreen(props: FamilyScreenProps) {
@@ -55,6 +62,8 @@ export function FamilyScreen(props: FamilyScreenProps) {
     isNew: boolean;
   } | null>(null);
   const [deleting, setDeleting] = useState<Person | null>(null);
+  const [relating, setRelating] = useState<Person | null>(null);
+  const [editingRelation, setEditingRelation] = useState<Relation | null>(null);
   /** 入力の破棄を確認している間、確認後に行う操作 */
   const [pending, setPending] = useState<(() => void) | null>(null);
   const formDirty = useRef(false);
@@ -94,12 +103,16 @@ export function FamilyScreen(props: FamilyScreenProps) {
 
   const saveForm = async (person: Person) => {
     if (editing?.isNew) {
-      await props.onAddPerson(person);
+      await props.onApply(`「${person.name}」の追加`, (current) =>
+        addPerson(current, person),
+      );
       setSelectedId(person.id);
       // 関係のない人は「全体」にしか表示されない
       if (mode !== "all") changeView({ mode: "all" });
     } else if (formDirty.current) {
-      await props.onUpdatePerson(person);
+      await props.onApply(`「${person.name}」の編集`, (current) =>
+        updatePerson(current, person),
+      );
     }
     formDirty.current = false;
     setEditing(null);
@@ -249,6 +262,8 @@ export function FamilyScreen(props: FamilyScreenProps) {
             onSetTop={() => setTop(selected.id)}
             onEdit={() => startEditing(selected, false)}
             onDelete={() => setDeleting(selected)}
+            onAddRelation={() => setRelating(selected)}
+            onEditRelation={setEditingRelation}
             onClose={() => setSelectedId(null)}
           />
         )}
@@ -262,10 +277,29 @@ export function FamilyScreen(props: FamilyScreenProps) {
             ).length
           }
           onDelete={async () => {
-            await props.onRemovePerson(deleting);
+            await props.onApply(
+              `「${displayName(deleting)}」の削除`,
+              (current) => removePerson(current, deleting.id),
+            );
             setSelectedId(null);
           }}
           onClose={() => setDeleting(null)}
+        />
+      )}
+      {relating && (
+        <AddRelationDialog
+          person={relating}
+          data={data}
+          onApply={props.onApply}
+          onClose={() => setRelating(null)}
+        />
+      )}
+      {editingRelation && (
+        <EditRelationDialog
+          relation={editingRelation}
+          data={data}
+          onApply={props.onApply}
+          onClose={() => setEditingRelation(null)}
         />
       )}
       {pending && (

@@ -112,9 +112,6 @@ export function Toolbar(props: ToolbarProps) {
             人物を追加
           </button>
           <button type="button" disabled>
-            関係を追加
-          </button>
-          <button type="button" disabled>
             書き出し
           </button>
           <button

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { getRelatives } from "../domain/relatives";
-import type { FamilyData, Person } from "../domain/types";
+import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
+import { RelativeList } from "./RelativeList";
 
 const FIELDS: { key: keyof Person; label: string }[] = [
   { key: "gender", label: "性別" },
@@ -22,6 +22,8 @@ interface PersonDrawerProps {
   onSetTop: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onAddRelation: () => void;
+  onEditRelation: (relation: Relation) => void;
   onClose: () => void;
 }
 
@@ -34,6 +36,8 @@ export function PersonDrawer({
   onSetTop,
   onEdit,
   onDelete,
+  onAddRelation,
+  onEditRelation,
   onClose,
 }: PersonDrawerProps) {
   useEffect(() => {
@@ -46,19 +50,6 @@ export function PersonDrawer({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
-
-  const { parents, children, spouses, siblings } = getRelatives(
-    data.relations,
-    person.id,
-  );
-  const nameOf = (id: string) =>
-    displayName(data.people.find((p) => p.id === id));
-  const groups = [
-    { label: "親", links: parents, adoptedLabel: "養親" },
-    { label: "配偶者", links: spouses.map((id) => ({ id, adopted: false })) },
-    { label: "兄弟姉妹", links: siblings.map((id) => ({ id, adopted: false })) },
-    { label: "子", links: children, adoptedLabel: "養子" },
-  ].filter((group) => group.links.length > 0);
 
   return (
     <aside className="drawer" aria-label={`${displayName(person)}の詳細`}>
@@ -88,33 +79,24 @@ export function PersonDrawer({
         ))}
       </dl>
 
-      {groups.map(({ label, links, adoptedLabel }) => (
-        <section key={label}>
-          <h3>{label}</h3>
-          <ul>
-            {links.map(({ id, adopted }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => onSelect(id)}
-                >
-                  {nameOf(id)}
-                </button>
-                {adopted && <span className="adopted">{adoptedLabel}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <RelativeList
+        personId={person.id}
+        data={data}
+        canEdit={canEdit}
+        onSelect={onSelect}
+        onEditRelation={onEditRelation}
+      />
 
       {canEdit && (
         <div className="drawer-edit">
+          <button type="button" onClick={onAddRelation}>
+            関係を追加
+          </button>
           <button type="button" onClick={onEdit}>
-            編集
+            人物を編集
           </button>
           <button type="button" className="danger" onClick={onDelete}>
-            削除
+            人物を削除
           </button>
         </div>
       )}

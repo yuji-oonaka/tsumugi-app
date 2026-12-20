@@ -1,5 +1,4 @@
 import { useState, useSyncExternalStore } from "react";
-import { addPerson, removePerson, updatePerson } from "../domain/editPeople";
 import type { FamilyData } from "../domain/types";
 import { loadSample } from "../io/loadSample";
 import { createFamilyStore } from "../state/familyStore";
@@ -8,7 +7,6 @@ import type { StartupResult } from "../state/startup";
 import type { Storage } from "../state/storage";
 import { useLock } from "../state/useLock";
 import { useSettings } from "../state/useSettings";
-import { displayName } from "./displayName";
 import { FamilyScreen } from "./FamilyScreen";
 import { ImportDialog } from "./ImportDialog";
 import { ChangePasswordDialog, UnlockDialog } from "./LockDialogs";
@@ -79,21 +77,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onChangePassword={() => setDialog("changePassword")}
         onImport={() => setDialog("import")}
         onUndo={undo}
-        onAddPerson={(person) =>
-          store.apply(`「${displayName(person)}」の追加`, (current) =>
-            addPerson(current, person),
-          )
-        }
-        onUpdatePerson={(person) =>
-          store.apply(`「${displayName(person)}」の編集`, (current) =>
-            updatePerson(current, person),
-          )
-        }
-        onRemovePerson={(person) =>
-          store.apply(`「${displayName(person)}」の削除`, (current) =>
-            removePerson(current, person.id),
-          )
-        }
+        onApply={(label, change) => store.apply(label, change)}
       />
       {dialog === "unlock" && (
         <UnlockDialog
