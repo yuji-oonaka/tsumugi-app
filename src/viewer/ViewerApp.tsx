@@ -27,7 +27,7 @@ export function ViewerApp({ family, initialMode }: ViewerAppProps) {
       <header className="toolbar">
         <h1>つむぎ</h1>
         <ViewControls
-          // 「非公開」が並んでも選べないため、基準になっている間だけ出す
+          // 「非公開」が並んでも選べないため、中心になっている間だけ出す
           people={family.people.filter(
             (p) => p.id === topId || !family.maskedIds.includes(p.id),
           )}
@@ -51,7 +51,7 @@ export function ViewerApp({ family, initialMode }: ViewerAppProps) {
             key={selected.id}
             person={selected}
             data={family}
-            isTop={selected.id === topId}
+            topId={topId}
             hideBlank
             onSelect={setSelectedId}
             onSetTop={() => setTop(selected.id)}

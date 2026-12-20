@@ -50,13 +50,12 @@ function publish(
 }
 
 describe("buildPublicFamily", () => {
-  it("項目と写真を選ばなければ、名前と続柄だけを含める", () => {
+  it("項目と写真を選ばなければ、名前だけを含める", () => {
     const text = JSON.stringify(
       buildPublicFamily(data, publish({ grand: "include" })),
     );
     expect(text).toContain("grand-name");
-    expect(text).toContain("grand-role");
-    expect(text).not.toMatch(/-birth|-era|-job|-trait|-photo|その他/);
+    expect(text).not.toMatch(/-role|-birth|-era|-job|-trait|-photo|その他/);
   });
 
   it.each(PUBLIC_FIELDS)("選んだ項目だけを含める（%s）", (field) => {

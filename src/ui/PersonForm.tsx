@@ -6,7 +6,7 @@ import { PhotoField } from "./PhotoField";
 type TextField = Exclude<keyof Person, "id" | "gender" | "photoData">;
 
 const SHORT_FIELDS: { key: TextField; label: string; hint?: string }[] = [
-  { key: "role", label: "続柄・立場", hint: "例: 祖父" },
+  { key: "role", label: "続柄・立場のメモ", hint: "例: 長男、本家3代目" },
   { key: "birth", label: "生年月日", hint: "例: 1960-06-15、昭和35年ごろ" },
   { key: "era", label: "時代", hint: "例: 昭和" },
   { key: "job", label: "職業" },

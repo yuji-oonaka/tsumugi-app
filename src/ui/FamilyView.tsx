@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { getFocusNeighbors } from "../domain/focusNeighbors";
-import { getTopRelations } from "../domain/topRelations";
+import { getKinships } from "../domain/kinship";
 import type { FamilyData } from "../domain/types";
 import { selectVisible, type ViewMode } from "../domain/viewScope";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
@@ -35,12 +35,14 @@ export function FamilyView({
     () => (mode === "focus" ? getFocusNeighbors(data.relations, topId) : null),
     [data, mode, topId],
   );
-  const topRelations = useMemo(
-    () => getTopRelations(data.relations, topId),
-    [data, topId],
-  );
+  const kinships = useMemo(() => getKinships(data, topId), [data, topId]);
   const nameOf = (id: string) =>
     displayName(data.people.find((p) => p.id === id));
+  /** 「父」「兄」など。見出しと同じで添える意味がなければ付けない */
+  const kinshipNote = (id: string, heading: string) => {
+    const label = kinships.get(id)?.label;
+    return label === heading ? undefined : label;
+  };
 
   return (
     <div className="tree-area">
@@ -49,10 +51,10 @@ export function FamilyView({
           groups={[
             {
               label: "親",
-              items: neighbors.parents.map(({ id, adopted }) => ({
+              items: neighbors.parents.map(({ id }) => ({
                 id,
                 name: nameOf(id),
-                note: adopted ? "養親" : undefined,
+                note: kinshipNote(id, "親"),
               })),
             },
             {
@@ -60,6 +62,7 @@ export function FamilyView({
               items: neighbors.siblings.map((id) => ({
                 id,
                 name: nameOf(id),
+                note: kinshipNote(id, "兄弟姉妹"),
               })),
             },
           ]}
@@ -71,7 +74,7 @@ export function FamilyView({
         layout={layout}
         mode={mode}
         topId={topId}
-        topRelations={topRelations}
+        kinships={kinships}
         selectedId={selectedId}
         onSelect={onSelect}
       />

@@ -14,7 +14,8 @@ export interface Relatives {
   siblings: string[];
 }
 
-function parentLinks(
+/** self が toId なら id の親、fromId なら id の子を返す */
+export function parentLinks(
   relations: readonly Relation[],
   id: string,
   self: "fromId" | "toId",

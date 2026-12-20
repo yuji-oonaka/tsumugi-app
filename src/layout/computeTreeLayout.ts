@@ -5,7 +5,7 @@ import { placeRows } from "./placeRows";
 import { resolveConnections } from "./resolveConnections";
 
 export const CARD_WIDTH = 112;
-export const CARD_HEIGHT = 148;
+export const CARD_HEIGHT = 126;
 
 const MEMBER_GAP = 44;
 const BLOCK_GAP = 36;

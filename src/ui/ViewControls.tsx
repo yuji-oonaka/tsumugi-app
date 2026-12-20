@@ -4,16 +4,16 @@ import { displayName } from "./displayName";
 
 const MODES: { value: ViewMode; label: string; hint: string }[] = [
   { value: "all", label: "全体", hint: "登録されている全員" },
-  { value: "focus", label: "家族中心", hint: "基準の人とその配偶者・子" },
+  { value: "focus", label: "家族中心", hint: "中心の人とその配偶者・子" },
   {
     value: "ancestors",
     label: "上へさかのぼる",
-    hint: "基準の人とその先祖",
+    hint: "中心の人とその先祖",
   },
 ];
 
 interface ViewControlsProps {
-  /** 基準として選べる人 */
+  /** 中心として選べる人 */
   people: Person[];
   mode: ViewMode;
   topId: string;
@@ -21,7 +21,7 @@ interface ViewControlsProps {
   onTopChange: (id: string) => void;
 }
 
-/** 表示範囲と基準の人を選ぶ。アプリと閲覧専用HTMLで共用する */
+/** 表示範囲と中心の人を選ぶ。アプリと閲覧専用HTMLで共用する */
 export function ViewControls({
   people,
   mode,
@@ -45,7 +45,7 @@ export function ViewControls({
         ))}
       </div>
       <label className="top-select">
-        基準の人
+        中心の人
         <select value={topId} onChange={(e) => onTopChange(e.target.value)}>
           {people.map((person) => (
             <option key={person.id} value={person.id}>

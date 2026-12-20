@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { getKinships } from "../domain/kinship";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
 import { PERSON_FIELDS } from "./personFields";
@@ -15,7 +16,8 @@ interface EditActions {
 interface PersonDrawerProps {
   person: Person;
   data: FamilyData;
-  isTop: boolean;
+  /** 中心の人 */
+  topId: string;
   /** 編集の操作。渡さなければ、見るだけの詳細になる */
   editActions?: EditActions;
   /** 登録されていない項目を、行ごと隠す */
@@ -28,7 +30,7 @@ interface PersonDrawerProps {
 export function PersonDrawer({
   person,
   data,
-  isTop,
+  topId,
   editActions,
   hideBlank = false,
   onSelect,
@@ -46,6 +48,10 @@ export function PersonDrawer({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  const isTop = person.id === topId;
+  const topName = displayName(data.people.find((p) => p.id === topId));
+  const kinship = getKinships(data, topId).get(person.id);
+
   return (
     <aside className="drawer" aria-label={`${displayName(person)}の詳細`}>
       <button type="button" className="drawer-close" onClick={onClose}>
@@ -55,12 +61,14 @@ export function PersonDrawer({
         <Portrait person={person} />
         <div>
           <h2>{displayName(person)}</h2>
-          <p>{person.role}</p>
+          {kinship && (
+            <p>{isTop ? "本人" : `${topName}から見て: ${kinship.label}`}</p>
+          )}
         </div>
       </div>
 
       <button type="button" disabled={isTop} onClick={onSetTop}>
-        {isTop ? "この人が基準です" : "この人を基準にする"}
+        {isTop ? "この人が中心です" : "この人を中心にする"}
       </button>
 
       <dl>

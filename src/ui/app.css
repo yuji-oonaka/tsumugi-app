@@ -229,6 +229,38 @@ button.danger:not(:disabled):hover {
   inset: 0;
 }
 
+/* 本人の段。上が先祖、下が子孫の側になる */
+.top-row,
+.row-marks {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.top-row {
+  background: rgb(39 71 122 / 8%);
+  border-radius: 10px;
+}
+
+.row-marks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.row-marks span {
+  /* 横に動かしても、左端に見えるようにする */
+  position: sticky;
+  left: 12px;
+  margin-left: 12px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+
 .line {
   fill: none;
   stroke-width: 2;
@@ -266,23 +298,23 @@ button.danger:not(:disabled):hover {
   line-height: 1.4;
 }
 
-/* 基準の人との関係。関係線の色（藍・赤・緑）とは別の色にする */
-.card.self {
+/* 本人から見た続柄。関係線の色（藍・赤・緑）とは別の色にする */
+:is(.card, .swatch).self {
   --mark: var(--indigo);
   --mark-pale: var(--indigo-pale);
 }
 
-.card.spouse {
+:is(.card, .swatch).spouse {
   --mark: #7b3f7d;
   --mark-pale: #f1e5f1;
 }
 
-.card.ancestor {
+:is(.card, .swatch).ancestor {
   --mark: #855700;
   --mark-pale: #f8ecd2;
 }
 
-.card.descendant {
+:is(.card, .swatch).descendant {
   --mark: #0d6a72;
   --mark-pale: #dceff0;
 }
@@ -308,7 +340,8 @@ button.danger:not(:disabled):hover {
   padding: 0 8px;
   color: #fff;
   font-size: 12px;
-  background: var(--mark);
+  /* 兄弟姉妹には、文字だけを付けて色は付けない */
+  background: var(--mark, var(--ink-soft));
   border-radius: 4px;
 }
 
@@ -330,22 +363,13 @@ button.danger:not(:disabled):hover {
   background: var(--mark-pale, #e6eaea);
 }
 
-.card-name,
-.card-role {
+.card-name {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.card-name {
   margin-top: 6px;
   font-weight: 700;
-}
-
-.card-role {
-  color: var(--ink-soft);
-  font-size: 13px;
 }
 
 .empty {
@@ -373,12 +397,20 @@ button.danger:not(:disabled):hover {
   align-items: center;
 }
 
+.swatch {
+  width: 16px;
+  height: 16px;
+  background: var(--mark-pale);
+  border: 2px solid var(--mark);
+  border-radius: 4px;
+}
+
 .legend .count {
   margin-left: auto;
   color: var(--ink-soft);
 }
 
-/* 基準を移すチップ */
+/* 中心の人を移すチップ */
 
 .chips {
   display: flex;

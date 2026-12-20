@@ -32,7 +32,7 @@ interface FamilyScreenProps {
   undoLabel: string | null;
   /** 直近に保存した内容の説明 */
   message: string;
-  /** 基準の人か表示範囲が変わったとき。サンプル表示中は渡さない */
+  /** 中心の人か表示範囲が変わったとき。サンプル表示中は渡さない */
   onViewChange?: (view: View) => void;
   onDismissNotice: () => void;
   onOpenSample: () => void;
@@ -43,7 +43,7 @@ interface FamilyScreenProps {
   onNewFamily: () => void;
   onImport: () => void;
   onExport: () => void;
-  /** 今の基準の人を渡す */
+  /** 今の中心の人を渡す */
   onExportHtml: (topId: string) => void;
   onUndo: () => void;
   onApply: ApplyChange;
@@ -68,7 +68,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
   const formDirty = useRef(false);
 
   const { mode } = view;
-  // 基準の人が削除されたら先頭の人で代用し、元に戻せば基準も戻るようにする
+  // 中心の人が削除されたら先頭の人で代用し、元に戻せば中心も戻るようにする
   const topId = data.people.some((p) => p.id === view.topId)
     ? view.topId
     : (data.people[0]?.id ?? "");
@@ -94,7 +94,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
   const setTop = (id: string) =>
     leaveForm(() => {
       changeView({ topId: id });
-      // 詳細を開いているときは、新しい基準の人の内容に切り替える
+      // 詳細を開いているときは、新しい中心の人の内容に切り替える
       if (selectedId !== null) setSelectedId(id);
     });
   const startEditing = (person: Person, isNew: boolean) =>
@@ -199,7 +199,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
             key={selected.id}
             person={selected}
             data={data}
-            isTop={selected.id === topId}
+            topId={topId}
             editActions={
               canEdit
                 ? {

@@ -4,8 +4,9 @@ import type { FamilyData, Person, Relation } from "./types";
 export const VISIBILITIES = ["include", "mask", "exclude"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 
-/** 含めるかどうかを選べる項目。名前と続柄は常に含める */
+/** 含めるかどうかを選べる項目。名前は常に含める */
 export const PUBLIC_FIELDS = [
+  "role",
   "gender",
   "birth",
   "era",
@@ -66,7 +67,7 @@ export function buildPublicFamily(
     people.push({
       id,
       name: masked ? MASKED_NAME : person.name,
-      role: masked ? "" : person.role,
+      role: pick("role"),
       gender: !masked && fields.includes("gender") ? person.gender : "",
       birth: pick("birth"),
       era: pick("era"),

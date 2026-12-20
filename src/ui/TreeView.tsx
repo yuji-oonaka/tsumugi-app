@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { TopRelation } from "../domain/topRelations";
+import type { Kinship } from "../domain/kinship";
 import { RELATION_TYPES, type Person } from "../domain/types";
 import type { ViewMode } from "../domain/viewScope";
 import {
@@ -11,12 +11,16 @@ import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
 import { RELATION_TYPE_LABELS } from "./relationLabels";
 
-const TOP_RELATION_LABELS: Record<TopRelation, string> = {
-  self: "基準",
-  spouse: "配偶者",
-  ancestor: "先祖",
-  descendant: "子孫",
-};
+/** 本人の段の帯が、カードの上下にはみ出す高さ */
+const BAND_OUTSET = 20;
+
+/** カードの色の説明 */
+const KIND_LABELS = [
+  ["self", "本人"],
+  ["spouse", "配偶者"],
+  ["ancestor", "先祖"],
+  ["descendant", "子孫"],
+] as const;
 
 /** 注目しているカードが見えるようにスクロールする。戻り値はカードの登録用 */
 function useFollowCards(
@@ -32,7 +36,7 @@ function useFollowCards(
     last.current = { mode, topId };
     const viewChanged = previous?.mode !== mode || previous.topId !== topId;
 
-    // 基準の人か表示範囲が変わったら、基準の人を中央へ移す。
+    // 中心の人か表示範囲が変わったら、その人を画面の中央へ移す。
     // 人物の編集で配置が変わっただけのときは、見ている場所を動かさない
     if (viewChanged) {
       // 配置ごと変わったときは、移動の様子を見せても意味がないためすぐに移す
@@ -65,7 +69,8 @@ interface TreeViewProps {
   layout: TreeLayout;
   mode: ViewMode;
   topId: string;
-  topRelations: ReadonlyMap<string, TopRelation>;
+  /** 本人から見た続柄 */
+  kinships: ReadonlyMap<string, Kinship>;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -75,44 +80,76 @@ export function TreeView({
   layout,
   mode,
   topId,
-  topRelations,
+  kinships,
   selectedId,
   onSelect,
 }: TreeViewProps) {
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
   const registerCard = useFollowCards(mode, topId, selectedId);
+  const topY = nodes.find(({ id }) => id === topId)?.y;
+  /** 本人の段より上（下）に、先祖（子孫）がいるか。つながりのない人だけの段には目印を付けない */
+  const hasKin = (kind: "ancestor" | "descendant") =>
+    topY !== undefined &&
+    nodes.some(
+      ({ id, y }) =>
+        kinships.get(id)?.kind === kind &&
+        (kind === "ancestor" ? y < topY : y > topY),
+    );
 
   return (
     <main className="tree-scroll">
       <div className="tree" style={{ width, height }}>
+        {topY !== undefined && (
+          <div
+            className="top-row"
+            style={{
+              top: topY - BAND_OUTSET,
+              height: CARD_HEIGHT + BAND_OUTSET * 2,
+            }}
+            aria-hidden="true"
+          />
+        )}
         <svg width={width} height={height} aria-hidden="true">
           {connectors.map(({ key, type, path }) => (
             <path key={key} className={`line ${type}`} d={path} />
           ))}
         </svg>
+        {topY !== undefined && (
+          <div
+            className="row-marks"
+            style={{
+              top: topY - BAND_OUTSET,
+              height: CARD_HEIGHT + BAND_OUTSET * 2,
+            }}
+            aria-hidden="true"
+          >
+            <span>{hasKin("ancestor") && "↑ 先祖の側"}</span>
+            <span>{hasKin("descendant") && "↓ 子孫の側"}</span>
+          </div>
+        )}
         {nodes.map(({ id, x, y }) => {
           const person = personById.get(id)!;
-          const relation = topRelations.get(id);
+          const kinship = kinships.get(id);
           return (
             <button
               key={id}
               ref={registerCard(id)}
               type="button"
-              className={relation ? `card ${relation}` : "card"}
-              style={{ left: x, top: y, width: CARD_WIDTH, height: CARD_HEIGHT }}
+              className={kinship ? `card ${kinship.kind}` : "card"}
+              style={{
+                left: x,
+                top: y,
+                width: CARD_WIDTH,
+                height: CARD_HEIGHT,
+              }}
               title={displayName(person)}
               aria-pressed={id === selectedId}
               onClick={() => onSelect(id)}
             >
-              {relation && (
-                <span className="card-mark">
-                  {TOP_RELATION_LABELS[relation]}
-                </span>
-              )}
+              {kinship && <span className="card-mark">{kinship.label}</span>}
               <Portrait person={person} />
               <span className="card-name">{displayName(person)}</span>
-              <span className="card-role">{person.role}</span>
             </button>
           );
         })}
@@ -124,6 +161,12 @@ export function TreeView({
 export function TreeLegend({ shown, total }: { shown: number; total: number }) {
   return (
     <footer className="legend">
+      {KIND_LABELS.map(([kind, label]) => (
+        <span key={kind}>
+          <i className={`swatch ${kind}`} aria-hidden="true" />
+          {label}
+        </span>
+      ))}
       {RELATION_TYPES.map((type) => (
         <span key={type}>
           <svg width="36" height="8" aria-hidden="true">

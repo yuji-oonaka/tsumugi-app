@@ -1,7 +1,7 @@
 import { useMemo } from "react";
+import { getKinships } from "../domain/kinship";
 import type { PublicFamily } from "../domain/publicFamily";
 import { getRelatives } from "../domain/relatives";
-import { getTopRelations } from "../domain/topRelations";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
 import { displayName } from "../ui/displayName";
 import { PERSON_FIELDS } from "../ui/personFields";
@@ -15,6 +15,7 @@ import { TreeLegend, TreeView } from "../ui/TreeView";
  */
 export function StaticFamily({ family }: { family: PublicFamily }) {
   const layout = useMemo(() => computeTreeLayout(family), [family]);
+  const kinships = getKinships(family, family.topId);
   const nameOf = (id: string) =>
     displayName(family.people.find((p) => p.id === id));
 
@@ -23,7 +24,7 @@ export function StaticFamily({ family }: { family: PublicFamily }) {
       <header>
         <h1>つむぎ</h1>
         <p>
-          図は横に動かして見られます。下に一覧があります。基準の切り替えなどの操作は、SafariやChromeなどのブラウザで開くと使えます。
+          図は横に動かして見られます。下に一覧があります。中心の人の切り替えなどの操作は、SafariやChromeなどのブラウザで開くと使えます。
         </p>
       </header>
       <TreeView
@@ -32,13 +33,14 @@ export function StaticFamily({ family }: { family: PublicFamily }) {
         layout={layout}
         mode="all"
         topId={family.topId}
-        topRelations={getTopRelations(family.relations, family.topId)}
+        kinships={kinships}
         selectedId={null}
         onSelect={() => {}}
       />
       <TreeLegend shown={family.people.length} total={family.people.length} />
       <section className="static-list">
         <h2>人物の一覧</h2>
+        <p>名前の下は、「本人」から見た続柄です。</p>
         {family.people
           .filter((person) => !family.maskedIds.includes(person.id))
           .map((person) => {
@@ -69,7 +71,7 @@ export function StaticFamily({ family }: { family: PublicFamily }) {
                 )}
                 <div>
                   <h3>{displayName(person)}</h3>
-                  <p>{person.role}</p>
+                  <p>{kinships.get(person.id)?.label}</p>
                   <dl>
                     {rows.map(([label, value]) => (
                       <div key={label}>

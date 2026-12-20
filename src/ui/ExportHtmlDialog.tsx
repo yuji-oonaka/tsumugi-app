@@ -29,7 +29,7 @@ const FIELD_LABELS = {
 
 interface ExportHtmlDialogProps {
   data: FamilyData;
-  /** 今の画面で基準になっている人 */
+  /** 今の画面で中心になっている人 */
   currentTopId: string;
   /** 前回の選択。初めてなら null */
   saved: PublishSettings | null;
@@ -144,7 +144,6 @@ export function ExportHtmlDialog({
             <dd>
               {[
                 "名前",
-                "続柄",
                 ...PUBLIC_FIELDS.filter((f) => fields.includes(f)).map(
                   (f) => FIELD_LABELS[f],
                 ),
@@ -152,7 +151,7 @@ export function ExportHtmlDialog({
             </dd>
           </div>
           <div>
-            <dt>最初の基準の人</dt>
+            <dt>最初の中心の人</dt>
             <dd>{displayName(top)}</dd>
           </div>
         </dl>
@@ -293,7 +292,7 @@ export function ExportHtmlDialog({
         })}
       </ul>
       <fieldset className="choice">
-        <legend>名前と続柄のほかに含める項目</legend>
+        <legend>名前のほかに含める項目</legend>
         {PUBLIC_FIELDS.map((field) => (
           <label key={field}>
             <input
@@ -310,10 +309,13 @@ export function ExportHtmlDialog({
             {FIELD_LABELS[field]}
           </label>
         ))}
+        <p className="hint">
+          性別を含めると、続柄が「父」「娘」などになります。含めなければ「親」「子」です。兄・弟などの上下は、生年月日も含めたときだけ出ます。「続柄・立場のメモ」を含めると、書いたとおりに伝わります。
+        </p>
       </fieldset>
       {top && (
         <label className="field">
-          最初の基準の人
+          最初の中心の人
           <select
             value={top.id}
             onChange={(e) => setChosenTopId(e.target.value)}

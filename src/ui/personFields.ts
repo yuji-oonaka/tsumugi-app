@@ -5,6 +5,7 @@ export const PERSON_FIELDS: {
   key: Exclude<PublicField, "relationNote">;
   label: string;
 }[] = [
+  { key: "role", label: "続柄・立場のメモ" },
   { key: "gender", label: "性別" },
   { key: "birth", label: "生年月日" },
   { key: "era", label: "時代" },

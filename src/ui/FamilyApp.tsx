@@ -44,7 +44,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
       ? "設定ファイルを読み取れなかったため、パスワードと表示設定を初期状態に戻しました。家系図には影響ありません。"
       : null,
   );
-  /** 閲覧専用HTMLの書き出し画面を開いたときの、基準の人。閉じている間は null */
+  /** 閲覧専用HTMLの書き出し画面を開いたときの、中心の人。閉じている間は null */
   const [htmlTopId, setHtmlTopId] = useState<string | null>(null);
   const closeDialog = () => setDialog(null);
 
