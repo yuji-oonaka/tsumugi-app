@@ -2,12 +2,13 @@ import { useState } from "react";
 import { checkNewRelation } from "../domain/checkNewRelation";
 import { createPerson } from "../domain/editPeople";
 import {
-  addRelation,
+  addRelations,
   removeRelation,
   toNewRelation,
   updateRelationNote,
   type RelativeRole,
 } from "../domain/editRelations";
+import { getRelatives } from "../domain/relatives";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
 import { Modal } from "./Modal";
@@ -91,17 +92,38 @@ export function AddRelationDialog({
   );
   const [otherId, setOtherId] = useState("");
   const [newName, setNewName] = useState("");
+  /** 子を追加するとき、もう1人の親にする配偶者。空なら登録しない */
+  const [chosenSpouseId, setChosenSpouseId] = useState("");
   const [note, setNote] = useState("");
   const { saving, error, run } = useSaving(onClose);
 
   const isNew = target === "new";
-  const toRelation = (id: string) =>
-    toNewRelation(person.id, role, id, line === "adopted");
-  const check =
-    !isNew && otherId ? checkNewRelation(data, toRelation(otherId)) : null;
+  const spouses =
+    role === "child"
+      ? getRelatives(data.relations, person.id).spouses.flatMap((id) =>
+          // 子に選んだ本人は、親の候補にしない
+          others.filter((p) => p.id === id && (isNew || id !== otherId)),
+        )
+      : [];
+  const coParent = spouses.find((p) => p.id === chosenSpouseId);
+  /** 追加する関係の、相手ではない側の人。配偶者も親にするときは2人になる */
+  const subjects = coParent ? [person, coParent] : [person];
+  const toRelation = (subject: Person, id: string) =>
+    toNewRelation(subject.id, role, id, line === "adopted");
+
+  const checks =
+    !isNew && otherId
+      ? subjects.map((subject) => ({
+          name: displayName(subject),
+          result: checkNewRelation(data, toRelation(subject, otherId)),
+        }))
+      : [];
   const ready = isNew
     ? newName.trim() !== ""
-    : check !== null && check.status !== "blocked";
+    : checks.length > 0 && checks.every((c) => c.result.status !== "blocked");
+  const hasWarning = checks.some((c) => c.result.status === "warning");
+  /** 2人分を調べたときだけ、どちらの話かを示す */
+  const prefix = (name: string) => (coParent ? `「${name}」との関係: ` : "");
 
   const submit = () => {
     if (!ready) return;
@@ -109,11 +131,16 @@ export function AddRelationDialog({
       ? { ...createPerson(), name: newName.trim() }
       : undefined;
     const other = created ?? others.find((p) => p.id === otherId)!;
-    const relation = { ...toRelation(other.id), note: note.trim() };
-    const names = `「${displayName(person)}」と「${displayName(other)}」の関係`;
+    const relations = subjects.map((subject) => ({
+      ...toRelation(subject, other.id),
+      note: note.trim(),
+    }));
+    const names = `${[...subjects, other]
+      .map((p) => `「${displayName(p)}」`)
+      .join("と")}の関係`;
     void run(() =>
       onApply(created ? `${names}と人物の追加` : `${names}の追加`, (current) =>
-        addRelation(current, relation, created),
+        addRelations(current, relations, created),
       ),
     );
   };
@@ -183,6 +210,17 @@ export function AddRelationDialog({
           </select>
         </label>
       )}
+      {spouses.length > 0 && (
+        <Choice
+          legend="配偶者の子としても登録する"
+          options={[
+            { value: "", label: "登録しない" },
+            ...spouses.map((p) => ({ value: p.id, label: displayName(p) })),
+          ]}
+          value={coParent?.id ?? ""}
+          onChange={setChosenSpouseId}
+        />
+      )}
       <label className="field">
         メモ（任意）
         <input
@@ -191,23 +229,36 @@ export function AddRelationDialog({
           autoComplete="off"
         />
       </label>
+      {checks.map(
+        ({ name, result }) =>
+          result.status === "blocked" && (
+            <p key={name} className="error" role="alert">
+              {prefix(name)}
+              {result.message}
+            </p>
+          ),
+      )}
+      {checks.map(
+        ({ name, result }) =>
+          result.status === "warning" && (
+            <p key={name} className="caution" role="alert">
+              {prefix(name)}この2人には、すでに別の関係（
+              {result.existing
+                .map((r) => RELATION_TYPE_LABELS[r.type])
+                .join("・")}
+              ）が登録されています。間違いでなければ、そのまま追加できます。線は1本だけ表示されます。
+            </p>
+          ),
+      )}
       <p className="error" role="alert">
-        {check?.status === "blocked" && check.message}
         {error}
       </p>
-      {check?.status === "warning" && (
-        <p className="caution" role="alert">
-          この2人には、すでに別の関係（
-          {check.existing.map((r) => RELATION_TYPE_LABELS[r.type]).join("・")}
-          ）が登録されています。間違いでなければ、そのまま追加できます。線は1本だけ表示されます。
-        </p>
-      )}
       <div className="dialog-actions">
         <button type="button" onClick={onClose}>
           キャンセル
         </button>
         <button type="submit" className="primary" disabled={!ready || saving}>
-          {check?.status === "warning" ? "それでも追加する" : "追加する"}
+          {hasWarning ? "それでも追加する" : "追加する"}
         </button>
       </div>
     </Modal>

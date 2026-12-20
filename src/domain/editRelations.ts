@@ -48,15 +48,18 @@ export function findRelations(
   });
 }
 
-/** 関係を追加する。相手が新しい人物なら、人物も一緒に追加する */
-export function addRelation(
+/** 関係をまとめて追加する。相手が新しい人物なら、人物も一緒に追加する */
+export function addRelations(
   data: FamilyData,
-  relation: NewRelation & { note: string },
+  relations: readonly (NewRelation & { note: string })[],
   newPerson?: Person,
 ): FamilyData {
   return {
     people: newPerson ? [...data.people, newPerson] : data.people,
-    relations: [...data.relations, { id: crypto.randomUUID(), ...relation }],
+    relations: [
+      ...data.relations,
+      ...relations.map((r) => ({ id: crypto.randomUUID(), ...r })),
+    ],
   };
 }
 

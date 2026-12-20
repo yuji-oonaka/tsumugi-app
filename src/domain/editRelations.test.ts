@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPerson } from "./editPeople";
 import {
-  addRelation,
+  addRelations,
   findRelations,
   removeRelation,
   toNewRelation,
@@ -73,15 +73,21 @@ describe("関係の追加・編集・削除", () => {
     ],
   };
 
-  it("新しい人物と関係を一度に追加し、読込時の検査を通る形にする", () => {
+  it("新しい子と両親それぞれの関係を一度に追加し、読込時の検査を通る形にする", () => {
     const child = { ...createPerson(), name: "新しい子" };
-    const added = addRelation(
+    const added = addRelations(
       data,
-      { ...toNewRelation("a", "child", child.id, false), note: "メモ" },
+      ["a", "b"].map((parentId) => ({
+        ...toNewRelation(parentId, "child", child.id, false),
+        note: "メモ",
+      })),
       child,
     );
     expect(added.people).toHaveLength(3);
-    expect(added.relations[2]).toMatchObject({ toId: child.id, note: "メモ" });
+    expect(added.relations.slice(2)).toMatchObject([
+      { type: "parent_child", fromId: "a", toId: child.id, note: "メモ" },
+      { type: "parent_child", fromId: "b", toId: child.id, note: "メモ" },
+    ]);
     expect(validateFamilyData(added).ok).toBe(true);
   });
 
