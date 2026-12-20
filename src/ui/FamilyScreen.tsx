@@ -46,6 +46,7 @@ interface FamilyScreenProps {
   onUnlock: () => void;
   onChangePassword: () => void;
   onImport: () => void;
+  onExport: () => void;
   onUndo: () => void;
   onApply: ApplyChange;
 }
@@ -157,6 +158,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onLock={() => leaveForm(props.onLock)}
         onChangePassword={props.onChangePassword}
         onImport={() => leaveForm(props.onImport)}
+        onExport={() => leaveForm(props.onExport)}
         onAddPerson={() => startEditing(createPerson(), true)}
         onUndo={props.onUndo}
       />

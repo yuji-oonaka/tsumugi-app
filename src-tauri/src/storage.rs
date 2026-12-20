@@ -9,7 +9,8 @@ use std::{
 
 use chrono::{Local, NaiveDateTime};
 use serde::Deserialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 const FAMILY_FILE: &str = "family.json";
 const FAMILY_BACKUP_FILE: &str = "family.backup.json";
@@ -83,7 +84,7 @@ fn read_text(path: &Path) -> io::Result<Option<String>> {
     at_path(path, text).map(Some)
 }
 
-/// 一時ファイルに書き切ってから置き換える。途中で失敗しても、元のファイルは残る
+/// 一時ファイルに書き切ってから置き換える。途中で失敗したら一時ファイルを消し、元のファイルを残す
 fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
     let temp = path.with_extension("json.tmp");
     let write = || {
@@ -93,7 +94,11 @@ fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
         drop(file);
         fs::rename(&temp, path)
     };
-    at_path(path, write())
+    let result = write();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    at_path(path, result)
 }
 
 /// 控えを残してから保存する。控えを作れなければ、保存も行わない
@@ -159,6 +164,30 @@ pub fn load_family(app: AppHandle) -> Result<Option<String>, String> {
 pub fn save_family(app: AppHandle, contents: String, kind: SaveKind) -> Result<(), String> {
     let now = Local::now().naive_local();
     write_family(&data_dir(&app)?, contents.as_bytes(), kind, now).map_err(|e| e.to_string())
+}
+
+/// 保存画面で選ばれた場所に書き出し、その場所を返す。取り消されたら None を返す。
+/// 保存画面を閉じるまで待つため、画面が固まらないよう別スレッドで動く async にしている
+#[tauri::command]
+pub async fn export_family(
+    window: WebviewWindow,
+    contents: String,
+) -> Result<Option<String>, String> {
+    let name = Local::now().format("tsumugi-%Y-%m-%d.json").to_string();
+    let Some(chosen) = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title("JSONを書き出す")
+        .set_file_name(name)
+        .add_filter("JSON", &["json"])
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let path = chosen.into_path().map_err(|e| e.to_string())?;
+    write_atomic(&path, contents.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(Some(path.display().to_string()))
 }
 
 #[tauri::command]
@@ -349,6 +378,16 @@ mod tests {
         fs::create_dir(dir.0.join("family.json.tmp")).unwrap();
         assert!(write_family(&dir.0, b"2", SaveKind::Edit, day(0)).is_err());
         assert_eq!(dir.read(FAMILY_FILE).as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn failed_write_leaves_no_temporary_file() {
+        let dir = TestDir::new("temp");
+        // 書き込み先と同名のフォルダを置き、最後の置き換えを失敗させる
+        let target = dir.0.join("export.json");
+        fs::create_dir_all(&target).unwrap();
+        assert!(write_atomic(&target, b"1").is_err());
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
     }
 
     #[test]

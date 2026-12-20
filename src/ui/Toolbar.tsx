@@ -29,6 +29,7 @@ interface ToolbarProps {
   onLock: () => void;
   onChangePassword: () => void;
   onImport: () => void;
+  onExport: () => void;
   onAddPerson: () => void;
   onUndo: () => void;
 }
@@ -111,8 +112,12 @@ export function Toolbar(props: ToolbarProps) {
           >
             人物を追加
           </button>
-          <button type="button" disabled>
-            書き出し
+          <button
+            type="button"
+            disabled={isSample || people.length === 0}
+            onClick={props.onExport}
+          >
+            JSONを書き出す
           </button>
           <button
             type="button"

@@ -13,10 +13,12 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             storage::storage_dir,
             storage::load_family,
             storage::save_family,
+            storage::export_family,
             storage::load_settings,
             storage::save_settings,
         ])

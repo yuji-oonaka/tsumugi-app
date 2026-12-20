@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import type { FamilyData } from "../domain/types";
+import { serializeFamily } from "../io/familyFile";
 import { loadSample } from "../io/loadSample";
 import { createFamilyStore } from "../state/familyStore";
 import type { Settings } from "../state/settings";
@@ -7,6 +8,7 @@ import type { StartupResult } from "../state/startup";
 import type { Storage } from "../state/storage";
 import { useLock } from "../state/useLock";
 import { useSettings } from "../state/useSettings";
+import { ExportDialog } from "./ExportDialog";
 import { FamilyScreen } from "./FamilyScreen";
 import { ImportDialog } from "./ImportDialog";
 import { ChangePasswordDialog, UnlockDialog } from "./LockDialogs";
@@ -16,7 +18,7 @@ interface FamilyAppProps {
   storage: Storage;
 }
 
-type DialogName = "unlock" | "changePassword" | "import";
+type DialogName = "unlock" | "changePassword" | "import" | "export";
 
 export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const [store] = useState(() => createFamilyStore(initial.data, storage));
@@ -76,6 +78,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onUnlock={() => setDialog("unlock")}
         onChangePassword={() => setDialog("changePassword")}
         onImport={() => setDialog("import")}
+        onExport={() => setDialog("export")}
         onUndo={undo}
         onApply={(label, change) => store.apply(label, change)}
       />
@@ -94,6 +97,13 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
           usesInitialPassword={lock.usesInitialPassword}
           settingsPath={`${initial.dir}\\settings.json`}
           onChange={lock.changePassword}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog === "export" && (
+        <ExportDialog
+          data={data}
+          onExport={() => storage.exportFamily(serializeFamily(data))}
           onClose={closeDialog}
         />
       )}

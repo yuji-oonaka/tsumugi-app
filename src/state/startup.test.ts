@@ -11,6 +11,7 @@ function fakeStorage(family: string | null, settings: string | null) {
     dir: async () => "C:\\data",
     loadFamily: async () => family,
     saveFamily: vi.fn(),
+    exportFamily: vi.fn(),
     loadSettings: async () => settings,
     saveSettings: vi.fn(),
   } satisfies Storage;
