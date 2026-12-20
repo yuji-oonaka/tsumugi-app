@@ -11,6 +11,9 @@ function parseBirth(birth: string): number[] {
   return unknown < 0 ? parts : parts.slice(0, unknown);
 }
 
+/** 西暦の年がわかる書き方かどうか */
+export const isWesternBirth = (birth: string) => parseBirth(birth).length > 0;
+
 /**
  * 生年月日の前後を比べる。a が先に生まれていれば負、後なら正の数を返す。
  * 「昭和35年ごろ」のような自由な書き方や、同じ日など、はっきりしないときは null を返す。

@@ -6,7 +6,7 @@ import { selectVisible, type ViewMode } from "../domain/viewScope";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
 import { displayName } from "./displayName";
 import { RelativeChips } from "./RelativeChips";
-import { TreeLegend, TreeView } from "./TreeView";
+import { TreeLegend, TreeView, type CardActions } from "./TreeView";
 
 interface FamilyViewProps {
   data: FamilyData;
@@ -15,6 +15,7 @@ interface FamilyViewProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onSetTop: (id: string) => void;
+  cardActions?: CardActions;
 }
 
 /** 家系図と、その上下のチップ・凡例。アプリと閲覧専用HTMLで共用する */
@@ -25,6 +26,7 @@ export function FamilyView({
   selectedId,
   onSelect,
   onSetTop,
+  cardActions,
 }: FamilyViewProps) {
   const visible = useMemo(
     () => selectVisible(data, mode, topId),
@@ -77,6 +79,7 @@ export function FamilyView({
         kinships={kinships}
         selectedId={selectedId}
         onSelect={onSelect}
+        cardActions={cardActions}
       />
       {neighbors && (
         <RelativeChips

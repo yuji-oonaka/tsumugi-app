@@ -8,7 +8,6 @@ import { RelativeList } from "./RelativeList";
 
 interface EditActions {
   onEdit: () => void;
-  onDelete: () => void;
   onAddRelation: () => void;
   onEditRelation: (relation: Relation) => void;
 }
@@ -93,18 +92,11 @@ export function PersonDrawer({
 
       {editActions && (
         <div className="drawer-edit">
+          <button type="button" onClick={editActions.onEdit}>
+            編集
+          </button>
           <button type="button" onClick={editActions.onAddRelation}>
             関係を追加
-          </button>
-          <button type="button" onClick={editActions.onEdit}>
-            人物を編集
-          </button>
-          <button
-            type="button"
-            className="danger"
-            onClick={editActions.onDelete}
-          >
-            人物を削除
           </button>
         </div>
       )}

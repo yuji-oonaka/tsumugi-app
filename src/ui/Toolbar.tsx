@@ -8,8 +8,6 @@ interface ToolbarProps {
   topId: string;
   isSample: boolean;
   locked: boolean;
-  /** 人物の入力欄を開いている */
-  formOpen: boolean;
   undoLabel: string | null;
   message: string;
   onModeChange: (mode: ViewMode) => void;
@@ -103,8 +101,7 @@ export function Toolbar(props: ToolbarProps) {
           </button>
           <button
             type="button"
-            // 入力中に元に戻すと、編集中の人が消えることがある
-            disabled={isSample || props.formOpen || undoLabel === null}
+            disabled={isSample || undoLabel === null}
             title={undoLabel ? `${undoLabel}を元に戻す（Ctrl+Z）` : undefined}
             onClick={props.onUndo}
           >

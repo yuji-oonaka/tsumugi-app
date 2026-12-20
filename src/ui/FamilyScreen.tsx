@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   addPerson,
   createPerson,
@@ -8,10 +8,10 @@ import {
 import type { FamilyData, Person, Relation } from "../domain/types";
 import type { Settings } from "../state/settings";
 import { displayName } from "./displayName";
-import { DeletePersonDialog, DiscardDialog } from "./EditDialogs";
+import { DeletePersonDialog } from "./EditDialogs";
 import { FamilyView } from "./FamilyView";
+import { PersonDialog } from "./PersonDialog";
 import { PersonDrawer } from "./PersonDrawer";
-import { PersonForm } from "./PersonForm";
 import {
   AddRelationDialog,
   EditRelationDialog,
@@ -63,9 +63,6 @@ export function FamilyScreen(props: FamilyScreenProps) {
   const [deleting, setDeleting] = useState<Person | null>(null);
   const [relating, setRelating] = useState<Person | null>(null);
   const [editingRelation, setEditingRelation] = useState<Relation | null>(null);
-  /** 入力の破棄を確認している間、確認後に行う操作 */
-  const [pending, setPending] = useState<(() => void) | null>(null);
-  const formDirty = useRef(false);
 
   const { mode } = view;
   // 中心の人が削除されたら先頭の人で代用し、元に戻せば中心も戻るようにする
@@ -73,53 +70,40 @@ export function FamilyScreen(props: FamilyScreenProps) {
     ? view.topId
     : (data.people[0]?.id ?? "");
   const canEdit = !locked && !isSample;
-  const form = canEdit ? editing : null;
 
   const changeView = (patch: Partial<View>) => {
     const next = { ...view, ...patch };
     setView(next);
     props.onViewChange?.(next);
   };
-  /** 入力欄を閉じてから操作する。保存していない変更があれば確認する */
-  const leaveForm = (action: () => void) => {
-    const leave = () => {
-      formDirty.current = false;
-      setEditing(null);
-      action();
-    };
-    if (form && formDirty.current) setPending(() => leave);
-    else leave();
+  const setTop = (id: string) => {
+    changeView({ topId: id });
+    // 詳細を開いているときは、新しい中心の人の内容に切り替える
+    if (selectedId !== null) setSelectedId(id);
   };
-  const select = (id: string) => leaveForm(() => setSelectedId(id));
-  const setTop = (id: string) =>
-    leaveForm(() => {
-      changeView({ topId: id });
-      // 詳細を開いているときは、新しい中心の人の内容に切り替える
-      if (selectedId !== null) setSelectedId(id);
-    });
-  const startEditing = (person: Person, isNew: boolean) =>
-    leaveForm(() => setEditing({ person, isNew }));
+  /** カードからの操作の対象を、IDから求める */
+  const withPerson = (action: (person: Person) => void) => (id: string) => {
+    const person = data.people.find((p) => p.id === id);
+    if (person) action(person);
+  };
+  const edit = (person: Person) => setEditing({ person, isNew: false });
 
-  const saveForm = async (person: Person) => {
-    if (editing?.isNew) {
+  const savePerson = async (person: Person | null) => {
+    if (person && editing?.isNew) {
       await props.onApply(`「${person.name}」の追加`, (current) =>
         addPerson(current, person),
       );
       setSelectedId(person.id);
       // 関係のない人は「全体」にしか表示されない
       if (mode !== "all") changeView({ mode: "all" });
-    } else if (formDirty.current) {
+    } else if (person) {
       await props.onApply(`「${person.name}」の編集`, (current) =>
         updatePerson(current, person),
       );
     }
-    formDirty.current = false;
     setEditing(null);
   };
-  useUndoShortcut(
-    canEdit && form === null && props.undoLabel !== null,
-    props.onUndo,
-  );
+  useUndoShortcut(canEdit && props.undoLabel !== null, props.onUndo);
 
   const selected = data.people.find((p) => p.id === selectedId);
 
@@ -131,20 +115,19 @@ export function FamilyScreen(props: FamilyScreenProps) {
         topId={topId}
         isSample={isSample}
         locked={locked}
-        formOpen={form !== null}
         undoLabel={props.undoLabel}
         message={props.message}
         onModeChange={(value) => changeView({ mode: value })}
         onTopChange={setTop}
         onCloseSample={props.onCloseSample}
         onUnlock={props.onUnlock}
-        onLock={() => leaveForm(props.onLock)}
+        onLock={props.onLock}
         onChangePassword={props.onChangePassword}
-        onNewFamily={() => leaveForm(props.onNewFamily)}
-        onImport={() => leaveForm(props.onImport)}
-        onExport={() => leaveForm(props.onExport)}
-        onExportHtml={() => leaveForm(() => props.onExportHtml(topId))}
-        onAddPerson={() => startEditing(createPerson(), true)}
+        onNewFamily={props.onNewFamily}
+        onImport={props.onImport}
+        onExport={props.onExport}
+        onExportHtml={() => props.onExportHtml(topId)}
+        onAddPerson={() => setEditing({ person: createPerson(), isNew: true })}
         onUndo={props.onUndo}
       />
       {notice && (
@@ -164,7 +147,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
                 ? "ロックを解除すると、人物を追加したり、家系図ファイルを開いたりできます。"
                 : "上の「人物を追加」から始めるか、「家系図ファイルを開く」で保存済みのファイルを選んでください。"}
             </p>
-            <button type="button" onClick={() => leaveForm(props.onOpenSample)}>
+            <button type="button" onClick={props.onOpenSample}>
               サンプルを見る
             </button>
           </main>
@@ -174,27 +157,19 @@ export function FamilyScreen(props: FamilyScreenProps) {
             mode={mode}
             topId={topId}
             selectedId={selectedId}
-            onSelect={select}
+            onSelect={setSelectedId}
             onSetTop={setTop}
-          />
-        )}
-        {form && (
-          <PersonForm
-            key={form.person.id}
-            title={
-              form.isNew
-                ? "人物を追加"
-                : `「${displayName(form.person)}」を編集`
+            cardActions={
+              canEdit
+                ? {
+                    onEdit: withPerson(edit),
+                    onAddRelation: withPerson(setRelating),
+                  }
+                : undefined
             }
-            initial={form.person}
-            onDirtyChange={(dirty) => {
-              formDirty.current = dirty;
-            }}
-            onSave={saveForm}
-            onCancel={() => leaveForm(() => {})}
           />
         )}
-        {!form && selected && (
+        {selected && (
           <PersonDrawer
             key={selected.id}
             person={selected}
@@ -203,19 +178,31 @@ export function FamilyScreen(props: FamilyScreenProps) {
             editActions={
               canEdit
                 ? {
-                    onEdit: () => startEditing(selected, false),
-                    onDelete: () => setDeleting(selected),
+                    onEdit: () => edit(selected),
                     onAddRelation: () => setRelating(selected),
                     onEditRelation: setEditingRelation,
                   }
                 : undefined
             }
-            onSelect={select}
+            onSelect={setSelectedId}
             onSetTop={() => setTop(selected.id)}
             onClose={() => setSelectedId(null)}
           />
         )}
       </div>
+      {editing && (
+        <PersonDialog
+          key={editing.person.id}
+          initial={editing.person}
+          isNew={editing.isNew}
+          data={data}
+          onSave={savePerson}
+          onDelete={
+            editing.isNew ? undefined : () => setDeleting(editing.person)
+          }
+          onClose={() => setEditing(null)}
+        />
+      )}
       {deleting && (
         <DeletePersonDialog
           name={displayName(deleting)}
@@ -229,7 +216,8 @@ export function FamilyScreen(props: FamilyScreenProps) {
               `「${displayName(deleting)}」の削除`,
               (current) => removePerson(current, deleting.id),
             );
-            setSelectedId(null);
+            if (selectedId === deleting.id) setSelectedId(null);
+            setEditing(null);
           }}
           onClose={() => setDeleting(null)}
         />
@@ -248,15 +236,6 @@ export function FamilyScreen(props: FamilyScreenProps) {
           data={data}
           onApply={props.onApply}
           onClose={() => setEditingRelation(null)}
-        />
-      )}
-      {pending && (
-        <DiscardDialog
-          onDiscard={() => {
-            setPending(null);
-            pending();
-          }}
-          onClose={() => setPending(null)}
         />
       )}
     </div>

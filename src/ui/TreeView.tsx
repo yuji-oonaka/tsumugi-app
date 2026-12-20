@@ -64,6 +64,11 @@ function useFollowCards(
   };
 }
 
+export interface CardActions {
+  onEdit: (id: string) => void;
+  onAddRelation: (id: string) => void;
+}
+
 interface TreeViewProps {
   people: Person[];
   layout: TreeLayout;
@@ -73,6 +78,8 @@ interface TreeViewProps {
   kinships: ReadonlyMap<string, Kinship>;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** カードに重ねて出す編集の操作。渡さなければ、見るだけの図になる */
+  cardActions?: CardActions;
 }
 
 export function TreeView({
@@ -83,6 +90,7 @@ export function TreeView({
   kinships,
   selectedId,
   onSelect,
+  cardActions,
 }: TreeViewProps) {
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
@@ -132,25 +140,47 @@ export function TreeView({
           const person = personById.get(id)!;
           const kinship = kinships.get(id);
           return (
-            <button
+            <div
               key={id}
-              ref={registerCard(id)}
-              type="button"
-              className={kinship ? `card ${kinship.kind}` : "card"}
+              className="card-slot"
               style={{
                 left: x,
                 top: y,
                 width: CARD_WIDTH,
                 height: CARD_HEIGHT,
               }}
-              title={displayName(person)}
-              aria-pressed={id === selectedId}
-              onClick={() => onSelect(id)}
             >
-              {kinship && <span className="card-mark">{kinship.label}</span>}
-              <Portrait person={person} />
-              <span className="card-name">{displayName(person)}</span>
-            </button>
+              <button
+                ref={registerCard(id)}
+                type="button"
+                className={kinship ? `card ${kinship.kind}` : "card"}
+                title={displayName(person)}
+                aria-pressed={id === selectedId}
+                onClick={() => onSelect(id)}
+              >
+                {kinship && <span className="card-mark">{kinship.label}</span>}
+                <Portrait person={person} />
+                <span className="card-name">{displayName(person)}</span>
+              </button>
+              {cardActions && (
+                <div className="card-actions">
+                  <button
+                    type="button"
+                    aria-label={`「${displayName(person)}」を編集`}
+                    onClick={() => cardActions.onEdit(id)}
+                  >
+                    編集
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`「${displayName(person)}」の関係を追加`}
+                    onClick={() => cardActions.onAddRelation(id)}
+                  >
+                    関係を追加
+                  </button>
+                </div>
+              )}
+            </div>
           );
         })}
       </div>

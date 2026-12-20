@@ -1,4 +1,10 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 interface ModalProps {
   title: string;
@@ -17,7 +23,8 @@ export function Modal({
   children,
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // 画面から消える前に閉じ、開く前に選んでいたボタンへフォーカスを戻す
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
@@ -27,6 +34,21 @@ export function Modal({
     e.preventDefault();
     onSubmit();
   };
+  // Esc をブラウザ任せにすると、続けて押したときに、確認なしで下のダイアログまで閉じてしまう。
+  // フォーカスが外れていても受け取れるよう、document で一番上のダイアログだけが処理する
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return;
+      const open = document.querySelectorAll("dialog[open]");
+      if (open[open.length - 1] !== ref.current) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [onClose]);
+
   return (
     <dialog
       ref={ref}
