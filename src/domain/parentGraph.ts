@@ -18,6 +18,30 @@ function buildChildEdges<T extends Edge>(relations: readonly T[]) {
   return edges;
 }
 
+/** id の人物から、親子ラインを一方向にたどって届く全員（本人は含めない） */
+export function collectLine(
+  relations: readonly Edge[],
+  id: string,
+  direction: "ancestors" | "descendants",
+): Set<string> {
+  const nextIds = new Map<string, string[]>();
+  for (const relation of relations) {
+    if (!isParentLine(relation)) continue;
+    const [from, to] =
+      direction === "descendants"
+        ? [relation.fromId, relation.toId]
+        : [relation.toId, relation.fromId];
+    nextIds.set(from, [...(nextIds.get(from) ?? []), to]);
+  }
+  const line = new Set([id]);
+  // Set は走査中に追加した要素もたどる
+  for (const current of line) {
+    nextIds.get(current)?.forEach((next) => line.add(next));
+  }
+  line.delete(id);
+  return line;
+}
+
 /** ancestorId から親→子の向きにたどって descendantId に到達できるか */
 export function isDescendant(
   relations: readonly Edge[],

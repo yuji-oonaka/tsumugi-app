@@ -237,6 +237,8 @@ button.primary:not(:disabled):hover {
 
 .card {
   position: absolute;
+  /* 見える範囲へスクロールするとき、端に付けない */
+  scroll-margin: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -244,22 +246,49 @@ button.primary:not(:disabled):hover {
   line-height: 1.4;
 }
 
-.card.top {
-  border: 2px solid var(--indigo);
+/* 基準の人との関係。関係線の色（藍・赤・緑）とは別の色にする */
+.card.self {
+  --mark: var(--indigo);
+  --mark-pale: var(--indigo-pale);
 }
 
+.card.spouse {
+  --mark: #7b3f7d;
+  --mark-pale: #f1e5f1;
+}
+
+.card.ancestor {
+  --mark: #855700;
+  --mark-pale: #f8ecd2;
+}
+
+.card.descendant {
+  --mark: #0d6a72;
+  --mark-pale: #dceff0;
+}
+
+.card:is(.self, .spouse, .ancestor, .descendant) {
+  border-color: var(--mark);
+}
+
+.card.self {
+  border-width: 2px;
+}
+
+/* 詳細を表示中の人 */
 .card[aria-pressed="true"] {
-  background: var(--indigo-pale);
-  border-color: var(--indigo);
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 6px var(--indigo);
 }
 
-.top-mark {
+.card-mark {
   position: absolute;
   top: -11px;
   padding: 0 8px;
   color: #fff;
   font-size: 12px;
-  background: var(--indigo);
+  background: var(--mark);
   border-radius: 4px;
 }
 
@@ -276,8 +305,9 @@ button.primary:not(:disabled):hover {
   border-radius: 50%;
 }
 
-.card[aria-pressed="true"] .portrait {
-  background: var(--surface);
+.card .portrait {
+  color: var(--mark, var(--ink-soft));
+  background: var(--mark-pale, #e6eaea);
 }
 
 .card-name,

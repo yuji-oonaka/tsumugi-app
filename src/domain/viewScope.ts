@@ -1,4 +1,4 @@
-import { isParentLine } from "./parentGraph";
+import { collectLine } from "./parentGraph";
 import { getRelatives } from "./relatives";
 import type { FamilyData, Relation } from "./types";
 
@@ -12,22 +12,6 @@ function nuclearFamily(relations: readonly Relation[], id: string) {
   return new Set([id, ...spouses, ...children.map((child) => child.id)]);
 }
 
-/** 本人と直系の先祖（養親を含む） */
-function withAncestors(relations: readonly Relation[], id: string) {
-  const parentsOf = new Map<string, string[]>();
-  for (const relation of relations) {
-    if (!isParentLine(relation)) continue;
-    const { fromId, toId } = relation;
-    parentsOf.set(toId, [...(parentsOf.get(toId) ?? []), fromId]);
-  }
-  const line = new Set([id]);
-  // Set は走査中に追加した要素もたどる
-  for (const current of line) {
-    parentsOf.get(current)?.forEach((parent) => line.add(parent));
-  }
-  return line;
-}
-
 /** 表示モードと基準人物から、表示対象の人物と関係だけを取り出す */
 export function selectVisible(
   data: FamilyData,
@@ -39,7 +23,7 @@ export function selectVisible(
   const visible =
     mode === "focus"
       ? nuclearFamily(data.relations, topId)
-      : withAncestors(data.relations, topId);
+      : collectLine(data.relations, topId, "ancestors").add(topId);
   return {
     people: data.people.filter((p) => visible.has(p.id)),
     relations: data.relations.filter(

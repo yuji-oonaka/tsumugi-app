@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import type { TopRelation } from "../domain/topRelations";
 import type { Person, RelationType } from "../domain/types";
 import {
   CARD_HEIGHT,
@@ -7,10 +9,55 @@ import {
 import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
 
+const TOP_RELATION_LABELS: Record<TopRelation, string> = {
+  self: "基準",
+  spouse: "配偶者",
+  ancestor: "先祖",
+  descendant: "子孫",
+};
+
+/** 注目しているカードが見えるようにスクロールする。戻り値はカードの登録用 */
+function useFollowCards(
+  layout: TreeLayout,
+  topId: string,
+  selectedId: string | null,
+) {
+  const cards = useRef(new Map<string, HTMLElement>());
+  const lastLayout = useRef<TreeLayout | null>(null);
+
+  // 詳細を開くと表示が狭くなるため、その人のカードが隠れたときだけ動かす
+  useEffect(() => {
+    if (selectedId === null) return;
+    cards.current
+      .get(selectedId)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedId]);
+
+  // 基準の人か配置が変わったら、基準の人を中央へ移す
+  useEffect(() => {
+    // 配置ごと変わったときは、移動の様子を見せても意味がないためすぐに移す
+    const animate =
+      lastLayout.current === layout &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lastLayout.current = layout;
+    cards.current.get(topId)?.scrollIntoView({
+      block: "center",
+      inline: "center",
+      behavior: animate ? "smooth" : "auto",
+    });
+  }, [topId, layout]);
+
+  return (id: string) => (element: HTMLElement | null) => {
+    if (element) cards.current.set(id, element);
+    else cards.current.delete(id);
+  };
+}
+
 interface TreeViewProps {
   people: Person[];
   layout: TreeLayout;
   topId: string;
+  topRelations: ReadonlyMap<string, TopRelation>;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -19,11 +66,13 @@ export function TreeView({
   people,
   layout,
   topId,
+  topRelations,
   selectedId,
   onSelect,
 }: TreeViewProps) {
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
+  const registerCard = useFollowCards(layout, topId, selectedId);
 
   return (
     <main className="tree-scroll">
@@ -35,18 +84,23 @@ export function TreeView({
         </svg>
         {nodes.map(({ id, x, y }) => {
           const person = personById.get(id)!;
-          const isTop = id === topId;
+          const relation = topRelations.get(id);
           return (
             <button
               key={id}
+              ref={registerCard(id)}
               type="button"
-              className={isTop ? "card top" : "card"}
+              className={relation ? `card ${relation}` : "card"}
               style={{ left: x, top: y, width: CARD_WIDTH, height: CARD_HEIGHT }}
               title={displayName(person)}
               aria-pressed={id === selectedId}
               onClick={() => onSelect(id)}
             >
-              {isTop && <span className="top-mark">基準</span>}
+              {relation && (
+                <span className="card-mark">
+                  {TOP_RELATION_LABELS[relation]}
+                </span>
+              )}
               <Portrait person={person} />
               <span className="card-name">{displayName(person)}</span>
               <span className="card-role">{person.role}</span>

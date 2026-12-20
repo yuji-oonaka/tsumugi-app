@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { getFocusNeighbors } from "../domain/focusNeighbors";
+import { getTopRelations } from "../domain/topRelations";
 import type { FamilyData } from "../domain/types";
 import { selectVisible } from "../domain/viewScope";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
@@ -54,10 +55,18 @@ export function FamilyScreen(props: FamilyScreenProps) {
     () => (mode === "focus" ? getFocusNeighbors(data.relations, topId) : null),
     [data, mode, topId],
   );
+  const topRelations = useMemo(
+    () => getTopRelations(data.relations, topId),
+    [data, topId],
+  );
   const selected = data.people.find((p) => p.id === selectedId);
   const nameOf = (id: string) =>
     displayName(data.people.find((p) => p.id === id));
-  const setTop = (id: string) => changeView({ topId: id });
+  const setTop = (id: string) => {
+    changeView({ topId: id });
+    // 詳細を開いているときは、新しい基準の人の内容に切り替える
+    if (selectedId !== null) setSelectedId(id);
+  };
 
   return (
     <div className="app">
@@ -124,6 +133,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
               people={visible.people}
               layout={layout}
               topId={topId}
+              topRelations={topRelations}
               selectedId={selectedId}
               onSelect={setSelectedId}
             />
