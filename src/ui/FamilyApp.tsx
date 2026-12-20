@@ -34,7 +34,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const closeDialog = () => setDialog(null);
 
   const importFamily = async (imported: FamilyData) => {
-    await storage.saveFamily(serializeFamily(imported));
+    await storage.saveFamily(serializeFamily(imported), "replace");
     setData(imported);
     setSample(null);
   };
@@ -84,6 +84,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
       {dialog === "import" && (
         <ImportDialog
           currentCount={data.people.length}
+          backupDir={`${initial.dir}\\backups`}
           onImport={importFamily}
           onClose={closeDialog}
         />

@@ -8,12 +8,14 @@ import { Modal } from "./Modal";
 interface ImportDialogProps {
   /** 現在保存されている人数 */
   currentCount: number;
+  backupDir: string;
   onImport: (data: FamilyData) => Promise<void>;
   onClose: () => void;
 }
 
 export function ImportDialog({
   currentCount,
+  backupDir,
   onImport,
   onClose,
 }: ImportDialogProps) {
@@ -52,7 +54,7 @@ export function ImportDialog({
           {result.data.people.length}人、{result.data.relations.length}
           件の関係が見つかりました。
           {currentCount > 0 &&
-            `現在の家系図（${currentCount}人）と置き換えます。現在の内容は family.backup.json に残ります。`}
+            `現在の家系図（${currentCount}人）と置き換えます。現在の内容は控えに残ります。`}
         </p>
       )}
       {result && !result.ok && (
@@ -64,6 +66,11 @@ export function ImportDialog({
           <IssueList issues={result.issues} />
         </>
       )}
+      <p className="hint">
+        以前の家系図に戻すときは、次のフォルダにある控えを選んでください。
+        <br />
+        <span className="path">{backupDir}</span>
+      </p>
       <p className="error" role="alert">
         {error}
       </p>

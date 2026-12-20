@@ -26,10 +26,10 @@ export default function App() {
           <p className="path">{startup.dir}\family.json</p>
           <IssueList issues={startup.issues} />
           <p className="hint">
-            直せないときは、同じフォルダの family.backup.json
-            が1つ前の版です。family.json
-            を別の場所に移してから、family.backup.json をコピーして family.json
-            という名前にすると戻せます。
+            直せないときは、控えから戻せます。同じフォルダの family.backup.json
+            が1つ前の版で、backups フォルダには日ごとの控えがあります。family.json
+            を別の場所に移してから、控えをコピーして family.json
+            という名前にしてください。
           </p>
         </>
       ) : (

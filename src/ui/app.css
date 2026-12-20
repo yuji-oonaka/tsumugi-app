@@ -538,6 +538,7 @@ dialog h2 {
 
 .error {
   color: var(--madder);
+  overflow-wrap: anywhere;
 }
 
 .error:empty {
