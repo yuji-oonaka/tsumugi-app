@@ -7,16 +7,15 @@ import { RELATION_TYPE_LABELS, RELATIVE_ROLE_LABELS } from "./relationLabels";
 interface RelativeListProps {
   personId: string;
   data: FamilyData;
-  canEdit: boolean;
   onSelect: (id: string) => void;
-  onEditRelation: (relation: Relation) => void;
+  /** 渡さなければ、見るだけの一覧になる */
+  onEditRelation?: (relation: Relation) => void;
 }
 
 /** 詳細ドロワーの、親・配偶者・兄弟姉妹・子の一覧 */
 export function RelativeList({
   personId,
   data,
-  canEdit,
   onSelect,
   onEditRelation,
 }: RelativeListProps) {
@@ -62,7 +61,7 @@ export function RelativeList({
                         .filter(Boolean)
                         .join("　")}
                     </span>
-                    {canEdit && (
+                    {onEditRelation && (
                       <button
                         type="button"
                         className="link"

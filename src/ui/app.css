@@ -11,7 +11,7 @@
 
   color: var(--ink);
   background: var(--paper);
-  font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+  font-family: "Yu Gothic UI", "Hiragino Sans", "Meiryo", sans-serif;
   font-size: 15px;
   line-height: 1.6;
 }
@@ -132,7 +132,17 @@ button.danger:not(:disabled):hover {
 }
 
 .view-controls {
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.top-select {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.top-select select {
+  min-width: 0;
 }
 
 .lock-controls {
@@ -540,6 +550,7 @@ button.danger:not(:disabled):hover {
   .drawer {
     position: fixed;
     inset: 0 0 0 auto;
+    z-index: 2;
     width: min(320px, 100%);
     box-shadow: 0 0 24px rgb(31 42 48 / 25%);
   }
@@ -554,6 +565,90 @@ dialog {
   border: 0;
   border-radius: 10px;
   box-shadow: 0 12px 40px rgb(31 42 48 / 30%);
+}
+
+dialog.wide {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.publish-list {
+  max-height: 36vh;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.publish-list li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 5px 12px;
+}
+
+.publish-list li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.publish-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.publish-name small {
+  margin-left: 8px;
+  color: var(--ink-soft);
+}
+
+.publish-name strong {
+  margin-left: 8px;
+  color: var(--madder);
+  font-size: 13px;
+}
+
+.publish-photo {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  width: 64px;
+}
+
+.publish-photo input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--indigo);
+}
+
+.export-summary > div {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.export-summary dt {
+  flex: none;
+  width: 140px;
+  color: var(--ink-soft);
+}
+
+.export-summary dd {
+  min-width: 0;
+  max-height: 20vh;
+  overflow-y: auto;
+}
+
+.caution ul {
+  padding-left: 20px;
 }
 
 dialog::backdrop {

@@ -1,0 +1,69 @@
+/* スクリプトが動かない環境向けの表示（StaticFamily.tsx） */
+
+.static header {
+  padding: 14px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.static h1 {
+  color: var(--indigo);
+  font-size: 22px;
+}
+
+.static header p {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.static .tree-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.static-list {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.static-list article {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.static-list article > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.static-list dl > div {
+  display: flex;
+  gap: 12px;
+}
+
+.static-list dt {
+  flex: none;
+  width: 84px;
+  color: var(--ink-soft);
+}
+
+.static-list dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* スマホでは、アドレスバーなどを除いた高さに合わせる */
+.app {
+  height: 100dvh;
+}
+
+.segmented button {
+  white-space: nowrap;
+}

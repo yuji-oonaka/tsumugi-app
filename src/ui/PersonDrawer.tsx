@@ -1,29 +1,27 @@
 import { useEffect } from "react";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
+import { PERSON_FIELDS } from "./personFields";
 import { hasPhoto, Portrait } from "./Portrait";
 import { RelativeList } from "./RelativeList";
 
-const FIELDS: { key: keyof Person; label: string }[] = [
-  { key: "gender", label: "性別" },
-  { key: "birth", label: "生年月日" },
-  { key: "era", label: "時代" },
-  { key: "job", label: "職業" },
-  { key: "trait", label: "個性・特徴" },
-  { key: "photoNote", label: "写真メモ" },
-];
+interface EditActions {
+  onEdit: () => void;
+  onDelete: () => void;
+  onAddRelation: () => void;
+  onEditRelation: (relation: Relation) => void;
+}
 
 interface PersonDrawerProps {
   person: Person;
   data: FamilyData;
   isTop: boolean;
-  canEdit: boolean;
+  /** 編集の操作。渡さなければ、見るだけの詳細になる */
+  editActions?: EditActions;
+  /** 登録されていない項目を、行ごと隠す */
+  hideBlank?: boolean;
   onSelect: (id: string) => void;
   onSetTop: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-  onAddRelation: () => void;
-  onEditRelation: (relation: Relation) => void;
   onClose: () => void;
 }
 
@@ -31,13 +29,10 @@ export function PersonDrawer({
   person,
   data,
   isTop,
-  canEdit,
+  editActions,
+  hideBlank = false,
   onSelect,
   onSetTop,
-  onEdit,
-  onDelete,
-  onAddRelation,
-  onEditRelation,
   onClose,
 }: PersonDrawerProps) {
   useEffect(() => {
@@ -69,33 +64,38 @@ export function PersonDrawer({
       </button>
 
       <dl>
-        {FIELDS.map(({ key, label }) => (
-          <div key={key}>
-            <dt>{label}</dt>
-            <dd className={person[key] ? undefined : "blank"}>
-              {person[key] || "未登録"}
-            </dd>
-          </div>
-        ))}
+        {PERSON_FIELDS.filter(({ key }) => person[key] || !hideBlank).map(
+          ({ key, label }) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd className={person[key] ? undefined : "blank"}>
+                {person[key] || "未登録"}
+              </dd>
+            </div>
+          ),
+        )}
       </dl>
 
       <RelativeList
         personId={person.id}
         data={data}
-        canEdit={canEdit}
         onSelect={onSelect}
-        onEditRelation={onEditRelation}
+        onEditRelation={editActions?.onEditRelation}
       />
 
-      {canEdit && (
+      {editActions && (
         <div className="drawer-edit">
-          <button type="button" onClick={onAddRelation}>
+          <button type="button" onClick={editActions.onAddRelation}>
             関係を追加
           </button>
-          <button type="button" onClick={onEdit}>
+          <button type="button" onClick={editActions.onEdit}>
             人物を編集
           </button>
-          <button type="button" className="danger" onClick={onDelete}>
+          <button
+            type="button"
+            className="danger"
+            onClick={editActions.onDelete}
+          >
             人物を削除
           </button>
         </div>

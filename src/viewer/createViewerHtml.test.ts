@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { buildPublicFamily, type PublicField } from "../domain/publicFamily";
+import { loadSample } from "../io/loadSample";
+import { createViewerHtml } from "./createViewerHtml";
+
+const assets = { js: "start()", css: "body{}" };
+const PHOTO = "data:image/jpeg;base64,PHOTO";
+
+function build(fields: PublicField[] = []) {
+  const data = loadSample();
+  data.people[0].photoData = PHOTO;
+  return buildPublicFamily(data, {
+    people: data.people.map((p) => ({
+      id: p.id,
+      visibility:
+        p.id === "p5" ? "mask" : p.id === "p3" ? "exclude" : "include",
+      photo: true,
+    })),
+    fields,
+    topId: "p4",
+  });
+}
+
+describe("createViewerHtml", () => {
+  it("スクリプトなしでも、図と一覧が読める", () => {
+    const html = createViewerHtml(build(["job"]), assets);
+    const body = html.slice(0, html.indexOf("<script"));
+    expect(body.match(/class="card[ "]/g)).toHaveLength(8);
+    expect(body).toContain("<h3>架空 健</h3>");
+    expect(body).toContain("教師");
+    expect(body).toContain("<svg");
+  });
+
+  it("伏せた人・含めない人・選ばなかった項目が、どこにも残らない", () => {
+    const html = createViewerHtml(build(), assets);
+    expect(html).not.toMatch(/優子|次郎|教師|1960|昭和|アルバム/);
+    expect(html).toContain("非公開");
+  });
+
+  it("写真は、ファイルの中に1回だけ入れる", () => {
+    const html = createViewerHtml(build(), assets);
+    expect(html.split(PHOTO)).toHaveLength(2);
+  });
+
+  it("名前や項目にHTMLが書かれていても、命令として扱わない", () => {
+    const family = build();
+    family.people[0].name = "</script><script>alert(1)</script><!--";
+    const html = createViewerHtml(family, assets);
+    expect(html.match(/<script/g)).toHaveLength(2);
+    expect(html.match(/<\/script/g)).toHaveLength(2);
+    expect(html).not.toContain("<!--");
+    const json = html.match(/id="family">(.*)<\/script>/)![1];
+    expect(JSON.parse(json).people[0].name).toBe(family.people[0].name);
+  });
+
+  it("埋め込むスクリプトの中の終了タグで、途中で切れない", () => {
+    const html = createViewerHtml(build(), {
+      js: 'a="</script><!--"',
+      css: "",
+    });
+    expect(html).toContain('a="<\\/script><\\!--"');
+  });
+
+  it("外部との通信を許可しない", () => {
+    const html = createViewerHtml(build(), assets);
+    expect(html).toContain("default-src 'none'");
+    expect(html).not.toMatch(/(src|href)="https?:/);
+  });
+});

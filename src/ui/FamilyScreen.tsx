@@ -1,18 +1,15 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   addPerson,
   createPerson,
   removePerson,
   updatePerson,
 } from "../domain/editPeople";
-import { getFocusNeighbors } from "../domain/focusNeighbors";
-import { getTopRelations } from "../domain/topRelations";
 import type { FamilyData, Person, Relation } from "../domain/types";
-import { selectVisible } from "../domain/viewScope";
-import { computeTreeLayout } from "../layout/computeTreeLayout";
 import type { Settings } from "../state/settings";
 import { displayName } from "./displayName";
 import { DeletePersonDialog, DiscardDialog } from "./EditDialogs";
+import { FamilyView } from "./FamilyView";
 import { PersonDrawer } from "./PersonDrawer";
 import { PersonForm } from "./PersonForm";
 import {
@@ -20,9 +17,7 @@ import {
   EditRelationDialog,
   type ApplyChange,
 } from "./RelationDialogs";
-import { RelativeChips } from "./RelativeChips";
 import { Toolbar } from "./Toolbar";
-import { TreeLegend, TreeView } from "./TreeView";
 import { useUndoShortcut } from "./useUndoShortcut";
 
 type View = Pick<Settings, "topId" | "mode">;
@@ -47,6 +42,8 @@ interface FamilyScreenProps {
   onChangePassword: () => void;
   onImport: () => void;
   onExport: () => void;
+  /** 今の基準の人を渡す */
+  onExportHtml: (topId: string) => void;
   onUndo: () => void;
   onApply: ApplyChange;
 }
@@ -123,22 +120,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
     props.onUndo,
   );
 
-  const visible = useMemo(
-    () => selectVisible(data, mode, topId),
-    [data, mode, topId],
-  );
-  const layout = useMemo(() => computeTreeLayout(visible), [visible]);
-  const neighbors = useMemo(
-    () => (mode === "focus" ? getFocusNeighbors(data.relations, topId) : null),
-    [data, mode, topId],
-  );
-  const topRelations = useMemo(
-    () => getTopRelations(data.relations, topId),
-    [data, topId],
-  );
   const selected = data.people.find((p) => p.id === selectedId);
-  const nameOf = (id: string) =>
-    displayName(data.people.find((p) => p.id === id));
 
   return (
     <div className="app">
@@ -159,6 +141,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onChangePassword={props.onChangePassword}
         onImport={() => leaveForm(props.onImport)}
         onExport={() => leaveForm(props.onExport)}
+        onExportHtml={() => leaveForm(() => props.onExportHtml(topId))}
         onAddPerson={() => startEditing(createPerson(), true)}
         onUndo={props.onUndo}
       />
@@ -184,58 +167,14 @@ export function FamilyScreen(props: FamilyScreenProps) {
             </button>
           </main>
         ) : (
-          <div className="tree-area">
-            {neighbors && (
-              <RelativeChips
-                groups={[
-                  {
-                    label: "親",
-                    items: neighbors.parents.map(({ id, adopted }) => ({
-                      id,
-                      name: nameOf(id),
-                      note: adopted ? "養親" : undefined,
-                    })),
-                  },
-                  {
-                    label: "兄弟姉妹",
-                    items: neighbors.siblings.map((id) => ({
-                      id,
-                      name: nameOf(id),
-                    })),
-                  },
-                ]}
-                onSelect={setTop}
-              />
-            )}
-            <TreeView
-              people={visible.people}
-              layout={layout}
-              mode={mode}
-              topId={topId}
-              topRelations={topRelations}
-              selectedId={selectedId}
-              onSelect={select}
-            />
-            {neighbors && (
-              <RelativeChips
-                groups={[
-                  {
-                    label: "孫",
-                    items: neighbors.grandchildren.map(({ id, viaIds }) => ({
-                      id,
-                      name: nameOf(id),
-                      note: `${viaIds.map(nameOf).join("・")}の子`,
-                    })),
-                  },
-                ]}
-                onSelect={setTop}
-              />
-            )}
-            <TreeLegend
-              shown={visible.people.length}
-              total={data.people.length}
-            />
-          </div>
+          <FamilyView
+            data={data}
+            mode={mode}
+            topId={topId}
+            selectedId={selectedId}
+            onSelect={select}
+            onSetTop={setTop}
+          />
         )}
         {form && (
           <PersonForm
@@ -259,13 +198,18 @@ export function FamilyScreen(props: FamilyScreenProps) {
             person={selected}
             data={data}
             isTop={selected.id === topId}
-            canEdit={canEdit}
+            editActions={
+              canEdit
+                ? {
+                    onEdit: () => startEditing(selected, false),
+                    onDelete: () => setDeleting(selected),
+                    onAddRelation: () => setRelating(selected),
+                    onEditRelation: setEditingRelation,
+                  }
+                : undefined
+            }
             onSelect={select}
             onSetTop={() => setTop(selected.id)}
-            onEdit={() => startEditing(selected, false)}
-            onDelete={() => setDeleting(selected)}
-            onAddRelation={() => setRelating(selected)}
-            onEditRelation={setEditingRelation}
             onClose={() => setSelectedId(null)}
           />
         )}

@@ -1,16 +1,6 @@
 import type { Person } from "../domain/types";
 import type { ViewMode } from "../domain/viewScope";
-import { displayName } from "./displayName";
-
-const MODES: { value: ViewMode; label: string; hint: string }[] = [
-  { value: "all", label: "全体", hint: "登録されている全員" },
-  { value: "focus", label: "フォーカス", hint: "基準の人とその配偶者・子" },
-  {
-    value: "ancestors",
-    label: "上へさかのぼる",
-    hint: "基準の人とその先祖",
-  },
-];
+import { ViewControls } from "./ViewControls";
 
 interface ToolbarProps {
   people: Person[];
@@ -30,6 +20,7 @@ interface ToolbarProps {
   onChangePassword: () => void;
   onImport: () => void;
   onExport: () => void;
+  onExportHtml: () => void;
   onAddPerson: () => void;
   onUndo: () => void;
 }
@@ -41,34 +32,13 @@ export function Toolbar(props: ToolbarProps) {
       <h1>つむぎ</h1>
 
       {people.length > 0 && (
-        <div className="view-controls">
-          <div className="segmented" role="group" aria-label="表示範囲">
-            {MODES.map(({ value, label, hint }) => (
-              <button
-                key={value}
-                type="button"
-                title={hint}
-                aria-pressed={mode === value}
-                onClick={() => props.onModeChange(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <label className="top-select">
-            基準の人
-            <select
-              value={topId}
-              onChange={(e) => props.onTopChange(e.target.value)}
-            >
-              {people.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {displayName(person)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <ViewControls
+          people={people}
+          mode={mode}
+          topId={topId}
+          onModeChange={props.onModeChange}
+          onTopChange={props.onTopChange}
+        />
       )}
 
       <div className="lock-controls">
@@ -118,6 +88,13 @@ export function Toolbar(props: ToolbarProps) {
             onClick={props.onExport}
           >
             JSONを書き出す
+          </button>
+          <button
+            type="button"
+            disabled={isSample || people.length === 0}
+            onClick={props.onExportHtml}
+          >
+            閲覧専用HTMLを書き出す
           </button>
           <button
             type="button"

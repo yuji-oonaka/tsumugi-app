@@ -11,7 +11,7 @@ function fakeStorage(family: string | null, settings: string | null) {
     dir: async () => "C:\\data",
     loadFamily: async () => family,
     saveFamily: vi.fn(),
-    exportFamily: vi.fn(),
+    exportFile: vi.fn(),
     loadSettings: async () => settings,
     saveSettings: vi.fn(),
   } satisfies Storage;
@@ -34,12 +34,28 @@ describe("loadSavedState", () => {
       password: await createCredential("abcd"),
       topId: "p4",
       mode: "focus" as const,
+      publish: {
+        people: [{ id: "p1", visibility: "mask" as const, photo: false }],
+        fields: ["era" as const],
+        topId: "p1",
+      },
     };
     const result = await loadSavedState(
       fakeStorage(serializeFamily(data), serializeSettings(settings)),
     );
     expect(result).toMatchObject({ status: "ready", data, settings });
   });
+
+  it.each(["", ', "publish": {"people": 1}'])(
+    "書き出しの選択がない・壊れている設定でも、ほかの設定は保つ（%s）",
+    async (publish) => {
+      const text = `{"password": null, "topId": "p4", "mode": "focus"${publish}}`;
+      expect(await loadSavedState(fakeStorage(null, text))).toMatchObject({
+        settings: { topId: "p4", mode: "focus", publish: null },
+        settingsReset: false,
+      });
+    },
+  );
 
   it("家系図に問題があれば一覧を返し、何も書き込まない", async () => {
     const storage = fakeStorage('{"people": [], "relations": 1}', null);

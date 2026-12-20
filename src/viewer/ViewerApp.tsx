@@ -1,0 +1,64 @@
+import { useState } from "react";
+import type { PublicFamily } from "../domain/publicFamily";
+import type { ViewMode } from "../domain/viewScope";
+import { FamilyView } from "../ui/FamilyView";
+import { PersonDrawer } from "../ui/PersonDrawer";
+import { ViewControls } from "../ui/ViewControls";
+
+interface ViewerAppProps {
+  family: PublicFamily;
+  initialMode: ViewMode;
+}
+
+/** 閲覧専用HTMLの画面。編集・読込・書き出しの機能は持たない */
+export function ViewerApp({ family, initialMode }: ViewerAppProps) {
+  const [mode, setMode] = useState(initialMode);
+  const [topId, setTopId] = useState(family.topId);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const selected = family.people.find((p) => p.id === selectedId);
+  const setTop = (id: string) => {
+    setTopId(id);
+    if (selectedId !== null) setSelectedId(id);
+  };
+
+  return (
+    <div className="app">
+      <header className="toolbar">
+        <h1>つむぎ</h1>
+        <ViewControls
+          // 「非公開」が並んでも選べないため、基準になっている間だけ出す
+          people={family.people.filter(
+            (p) => p.id === topId || !family.maskedIds.includes(p.id),
+          )}
+          mode={mode}
+          topId={topId}
+          onModeChange={setMode}
+          onTopChange={setTop}
+        />
+      </header>
+      <div className="workspace">
+        <FamilyView
+          data={family}
+          mode={mode}
+          topId={topId}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onSetTop={setTop}
+        />
+        {selected && (
+          <PersonDrawer
+            key={selected.id}
+            person={selected}
+            data={family}
+            isTop={selected.id === topId}
+            hideBlank
+            onSelect={setSelectedId}
+            onSetTop={() => setTop(selected.id)}
+            onClose={() => setSelectedId(null)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

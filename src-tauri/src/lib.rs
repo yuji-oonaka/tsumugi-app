@@ -18,7 +18,7 @@ pub fn run() {
             storage::storage_dir,
             storage::load_family,
             storage::save_family,
-            storage::export_family,
+            storage::export_file,
             storage::load_settings,
             storage::save_settings,
         ])

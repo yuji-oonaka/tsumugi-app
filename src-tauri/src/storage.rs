@@ -62,6 +62,13 @@ pub enum SaveKind {
     Replace,
 }
 
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportKind {
+    Json,
+    Html,
+}
+
 /// エラーに、対象のファイルやフォルダの場所を付ける
 fn at_path<T>(path: &Path, result: io::Result<T>) -> io::Result<T> {
     result.map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))
@@ -169,18 +176,23 @@ pub fn save_family(app: AppHandle, contents: String, kind: SaveKind) -> Result<(
 /// 保存画面で選ばれた場所に書き出し、その場所を返す。取り消されたら None を返す。
 /// 保存画面を閉じるまで待つため、画面が固まらないよう別スレッドで動く async にしている
 #[tauri::command]
-pub async fn export_family(
+pub async fn export_file(
     window: WebviewWindow,
     contents: String,
+    kind: ExportKind,
 ) -> Result<Option<String>, String> {
-    let name = Local::now().format("tsumugi-%Y-%m-%d.json").to_string();
+    let (title, filter, extension) = match kind {
+        ExportKind::Json => ("JSONを書き出す", "JSON", "json"),
+        ExportKind::Html => ("閲覧専用HTMLを書き出す", "HTML", "html"),
+    };
+    let name = format!("tsumugi-{}.{extension}", Local::now().format("%Y-%m-%d"));
     let Some(chosen) = window
         .dialog()
         .file()
         .set_parent(&window)
-        .set_title("JSONを書き出す")
+        .set_title(title)
         .set_file_name(name)
-        .add_filter("JSON", &["json"])
+        .add_filter(filter, &[extension])
         .blocking_save_file()
     else {
         return Ok(None);

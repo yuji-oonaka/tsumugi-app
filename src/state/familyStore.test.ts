@@ -13,7 +13,7 @@ function setup() {
     dir: async () => "",
     loadFamily: async () => null,
     saveFamily,
-    exportFamily: async () => null,
+    exportFile: async () => null,
     loadSettings: async () => null,
     saveSettings: async () => {},
   });

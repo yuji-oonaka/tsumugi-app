@@ -1,4 +1,8 @@
 import { useState, useSyncExternalStore } from "react";
+import {
+  buildPublicFamily,
+  type PublishSettings,
+} from "../domain/publicFamily";
 import type { FamilyData } from "../domain/types";
 import { serializeFamily } from "../io/familyFile";
 import { loadSample } from "../io/loadSample";
@@ -9,6 +13,7 @@ import type { Storage } from "../state/storage";
 import { useLock } from "../state/useLock";
 import { useSettings } from "../state/useSettings";
 import { ExportDialog } from "./ExportDialog";
+import { ExportHtmlDialog } from "./ExportHtmlDialog";
 import { FamilyScreen } from "./FamilyScreen";
 import { ImportDialog } from "./ImportDialog";
 import { ChangePasswordDialog, UnlockDialog } from "./LockDialogs";
@@ -38,12 +43,26 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
       ? "設定ファイルを読み取れなかったため、パスワードと表示設定を初期状態に戻しました。家系図には影響ありません。"
       : null,
   );
+  /** 閲覧専用HTMLの書き出し画面を開いたときの、基準の人。閉じている間は null */
+  const [htmlTopId, setHtmlTopId] = useState<string | null>(null);
   const closeDialog = () => setDialog(null);
 
   const importFamily = async (imported: FamilyData) => {
     await store.apply("JSONの読込", () => imported, "replace");
     setImportCount((count) => count + 1);
     setSample(null);
+  };
+  const exportHtml = async (publish: PublishSettings) => {
+    updateSettings({ publish }).catch((reason: unknown) =>
+      setNotice(`書き出しの選択を保存できませんでした。${reason}`),
+    );
+    // 使うときだけ読み込み、起動を遅くしない
+    const [{ createViewerHtml }, { default: assets }] = await Promise.all([
+      import("../viewer/createViewerHtml"),
+      import("virtual:viewer-assets"),
+    ]);
+    const html = createViewerHtml(buildPublicFamily(data, publish), assets);
+    return storage.exportFile(html, "html");
   };
   const undo = () => {
     store
@@ -79,6 +98,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onChangePassword={() => setDialog("changePassword")}
         onImport={() => setDialog("import")}
         onExport={() => setDialog("export")}
+        onExportHtml={setHtmlTopId}
         onUndo={undo}
         onApply={(label, change) => store.apply(label, change)}
       />
@@ -103,8 +123,17 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
       {dialog === "export" && (
         <ExportDialog
           data={data}
-          onExport={() => storage.exportFamily(serializeFamily(data))}
+          onExport={() => storage.exportFile(serializeFamily(data), "json")}
           onClose={closeDialog}
+        />
+      )}
+      {htmlTopId !== null && (
+        <ExportHtmlDialog
+          data={data}
+          currentTopId={htmlTopId}
+          saved={settings.publish}
+          onExport={exportHtml}
+          onClose={() => setHtmlTopId(null)}
         />
       )}
       {dialog === "import" && (

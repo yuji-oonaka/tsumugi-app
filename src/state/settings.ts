@@ -1,3 +1,7 @@
+import {
+  parsePublishSettings,
+  type PublishSettings,
+} from "../domain/publicFamily";
 import { VIEW_MODES, type ViewMode } from "../domain/viewScope";
 import type { Credential } from "./password";
 
@@ -7,12 +11,15 @@ export interface Settings {
   password: Credential | null;
   topId: string;
   mode: ViewMode;
+  /** 閲覧専用HTMLの前回の選択。まだなければ null */
+  publish: PublishSettings | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   password: null,
   topId: "",
   mode: "all",
+  publish: null,
 };
 
 function isCredential(value: unknown): value is Credential {
@@ -30,11 +37,17 @@ export function parseSettings(text: string): Settings | null {
   } catch {
     return null;
   }
-  const { password, topId, mode } = input ?? {};
+  const { password, topId, mode, publish } = input ?? {};
   if (password !== null && !isCredential(password)) return null;
   if (typeof topId !== "string") return null;
   if (!VIEW_MODES.some((value) => value === mode)) return null;
-  return { password, topId, mode: mode as ViewMode };
+  return {
+    password,
+    topId,
+    mode: mode as ViewMode,
+    // ここだけ壊れていても、パスワードなどは失わせず、選び直してもらう
+    publish: parsePublishSettings(publish),
+  };
 }
 
 export function serializeSettings(settings: Settings): string {

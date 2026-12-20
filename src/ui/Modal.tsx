@@ -2,12 +2,20 @@ import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 
 interface ModalProps {
   title: string;
+  /** 一覧などを置くため、幅を広げる */
+  wide?: boolean;
   onClose: () => void;
   onSubmit: () => void;
   children: ReactNode;
 }
 
-export function Modal({ title, onClose, onSubmit, children }: ModalProps) {
+export function Modal({
+  title,
+  wide,
+  onClose,
+  onSubmit,
+  children,
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -22,6 +30,7 @@ export function Modal({ title, onClose, onSubmit, children }: ModalProps) {
   return (
     <dialog
       ref={ref}
+      className={wide ? "wide" : undefined}
       aria-label={title}
       onCancel={(e) => {
         // ファイル選択の取り消しも cancel として伝わるため、対象を確かめる
