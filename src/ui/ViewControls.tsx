@@ -4,7 +4,7 @@ import { displayName } from "./displayName";
 
 const MODES: { value: ViewMode; label: string; hint: string }[] = [
   { value: "all", label: "全体", hint: "登録されている全員" },
-  { value: "focus", label: "フォーカス", hint: "基準の人とその配偶者・子" },
+  { value: "focus", label: "家族中心", hint: "基準の人とその配偶者・子" },
   {
     value: "ancestors",
     label: "上へさかのぼる",

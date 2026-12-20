@@ -73,13 +73,9 @@ export function Toolbar(props: ToolbarProps) {
       {!locked && (
         <div className="sub-bar">
           <button type="button" onClick={props.onImport}>
-            JSONを読み込む
+            家系図ファイルを開く
           </button>
-          <button
-            type="button"
-            disabled={isSample}
-            onClick={props.onAddPerson}
-          >
+          <button type="button" disabled={isSample} onClick={props.onAddPerson}>
             人物を追加
           </button>
           <button
@@ -87,7 +83,7 @@ export function Toolbar(props: ToolbarProps) {
             disabled={isSample || people.length === 0}
             onClick={props.onExport}
           >
-            JSONを書き出す
+            バックアップを保存
           </button>
           <button
             type="button"

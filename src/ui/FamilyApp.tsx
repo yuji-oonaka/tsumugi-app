@@ -48,7 +48,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const closeDialog = () => setDialog(null);
 
   const importFamily = async (imported: FamilyData) => {
-    await store.apply("JSONの読込", () => imported, "replace");
+    await store.apply("家系図ファイルの取り込み", () => imported, "replace");
     setImportCount((count) => count + 1);
     setSample(null);
   };

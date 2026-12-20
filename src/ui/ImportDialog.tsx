@@ -44,9 +44,12 @@ export function ImportDialog({
   };
 
   return (
-    <Modal title="JSONを読み込む" onClose={onClose} onSubmit={submit}>
+    <Modal title="家系図ファイルを開く" onClose={onClose} onSubmit={submit}>
+      <p>
+        選んだファイルの内容をアプリに取り込みます。元のファイルは変わりません。
+      </p>
       <label className="field">
-        家系図のJSONファイル
+        家系図ファイル（.json）
         <input type="file" accept=".json,application/json" onChange={choose} />
       </label>
       {result?.ok && (
@@ -61,7 +64,7 @@ export function ImportDialog({
         <>
           <p className="error" role="alert">
             {result.issues.length}
-            件の問題があるため読み込めません。現在の家系図は変更していません。
+            件の問題があるため開けません。現在の家系図は変更していません。
           </p>
           <IssueList issues={result.issues} />
         </>
@@ -79,7 +82,7 @@ export function ImportDialog({
           キャンセル
         </button>
         <button type="submit" className="primary" disabled={!result?.ok}>
-          {currentCount > 0 ? "置き換える" : "読み込む"}
+          {currentCount > 0 ? "置き換える" : "取り込む"}
         </button>
       </div>
     </Modal>

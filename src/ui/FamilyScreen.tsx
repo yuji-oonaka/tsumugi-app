@@ -159,8 +159,8 @@ export function FamilyScreen(props: FamilyScreenProps) {
             <h2>人物がまだ登録されていません</h2>
             <p>
               {locked
-                ? "ロックを解除すると、人物の追加や、家系図のJSONファイルの読込ができます。"
-                : "上の「人物を追加」から始めるか、「JSONを読み込む」で家系図のファイルを選んでください。"}
+                ? "ロックを解除すると、人物を追加したり、家系図ファイルを開いたりできます。"
+                : "上の「人物を追加」から始めるか、「家系図ファイルを開く」で保存済みのファイルを選んでください。"}
             </p>
             <button type="button" onClick={() => leaveForm(props.onOpenSample)}>
               サンプルを見る

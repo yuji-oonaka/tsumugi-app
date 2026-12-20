@@ -182,7 +182,7 @@ pub async fn export_file(
     kind: ExportKind,
 ) -> Result<Option<String>, String> {
     let (title, filter, extension) = match kind {
-        ExportKind::Json => ("JSONを書き出す", "JSON", "json"),
+        ExportKind::Json => ("バックアップを保存", "家系図ファイル", "json"),
         ExportKind::Html => ("閲覧専用HTMLを書き出す", "HTML", "html"),
     };
     let name = format!("tsumugi-{}.{extension}", Local::now().format("%Y-%m-%d"));

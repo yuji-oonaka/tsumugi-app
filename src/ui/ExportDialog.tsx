@@ -4,7 +4,7 @@ import { Modal } from "./Modal";
 
 interface ExportDialogProps {
   data: FamilyData;
-  /** 書き出した場所を返す。保存画面で取り消したら null。失敗したら例外を投げる */
+  /** 保存した場所を返す。保存画面で取り消したら null。失敗したら例外を投げる */
   onExport: () => Promise<string | null>;
   onClose: () => void;
 }
@@ -16,7 +16,11 @@ export function ExportDialog({ data, onExport, onClose }: ExportDialogProps) {
 
   if (savedPath !== null) {
     return (
-      <Modal title="書き出しました" onClose={onClose} onSubmit={onClose}>
+      <Modal
+        title="バックアップを保存しました"
+        onClose={onClose}
+        onSubmit={onClose}
+      >
         <p className="path">{savedPath}</p>
         <div className="dialog-actions">
           <button type="submit" className="primary">
@@ -33,15 +37,15 @@ export function ExportDialog({ data, onExport, onClose }: ExportDialogProps) {
     try {
       setSavedPath(await onExport());
     } catch (reason) {
-      setError(`書き出せませんでした。${reason}`);
+      setError(`保存できませんでした。${reason}`);
     }
     setExporting(false);
   };
   return (
-    <Modal title="JSONを書き出す" onClose={onClose} onSubmit={submit}>
+    <Modal title="バックアップを保存" onClose={onClose} onSubmit={submit}>
       <p>
         {data.people.length}人と{data.relations.length}
-        件の関係を、1つのファイルに書き出します。「JSONを読み込む」で元に戻せます。
+        件の関係を、1つのファイルに保存します。「家系図ファイルを開く」で、この時点の内容に戻せます。
       </p>
       <p className="caution">
         名前や生年月日などの個人情報と写真が、誰でも読める形で入ります。渡す相手と保管場所に気をつけてください。OneDriveなどの同期フォルダに保存すると、クラウドにもコピーされます。アプリのパスワードは含まれません。

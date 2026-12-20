@@ -16,7 +16,7 @@ export function parseFamilyJson(text: string): ValidationResult {
         {
           code: "invalid_format",
           path: "",
-          message: "JSONとして読み取れません。",
+          message: "家系図ファイルとして読み取れません。",
           fix: "ファイルが壊れていないか、カンマや括弧の抜けがないか確認してください。",
         },
       ],
