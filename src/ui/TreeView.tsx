@@ -24,9 +24,6 @@ export function TreeView({
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
 
-  if (nodes.length === 0) {
-    return <p className="empty">人物がまだ登録されていません。</p>;
-  }
   return (
     <main className="tree-scroll">
       <div className="tree" style={{ width, height }}>

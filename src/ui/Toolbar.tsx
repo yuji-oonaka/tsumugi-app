@@ -15,49 +15,53 @@ interface ToolbarProps {
   people: Person[];
   mode: ViewMode;
   topId: string;
+  isSample: boolean;
   locked: boolean;
   onModeChange: (mode: ViewMode) => void;
   onTopChange: (id: string) => void;
+  onCloseSample: () => void;
   onUnlock: () => void;
   onLock: () => void;
   onChangePassword: () => void;
+  onImport: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
-  const { people, mode, topId, locked } = props;
+  const { people, mode, topId, isSample, locked } = props;
   return (
     <header className="toolbar">
       <h1>つむぎ</h1>
-      <span className="sample-note">サンプルデータを表示中</span>
 
-      <div className="view-controls">
-        <div className="segmented" role="group" aria-label="表示範囲">
-          {MODES.map(({ value, label, hint }) => (
-            <button
-              key={value}
-              type="button"
-              title={hint}
-              aria-pressed={mode === value}
-              onClick={() => props.onModeChange(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <label className="top-select">
-          基準の人
-          <select
-            value={topId}
-            onChange={(e) => props.onTopChange(e.target.value)}
-          >
-            {people.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
+      {people.length > 0 && (
+        <div className="view-controls">
+          <div className="segmented" role="group" aria-label="表示範囲">
+            {MODES.map(({ value, label, hint }) => (
+              <button
+                key={value}
+                type="button"
+                title={hint}
+                aria-pressed={mode === value}
+                onClick={() => props.onModeChange(value)}
+              >
+                {label}
+              </button>
             ))}
-          </select>
-        </label>
-      </div>
+          </div>
+          <label className="top-select">
+            基準の人
+            <select
+              value={topId}
+              onChange={(e) => props.onTopChange(e.target.value)}
+            >
+              {people.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       <div className="lock-controls">
         {locked ? (
@@ -80,8 +84,19 @@ export function Toolbar(props: ToolbarProps) {
         )}
       </div>
 
+      {isSample && (
+        <div className="sub-bar">
+          <span>架空のサンプルを表示中です。保存はされません。</span>
+          <button type="button" onClick={props.onCloseSample}>
+            サンプルを閉じる
+          </button>
+        </div>
+      )}
       {!locked && (
-        <div className="edit-bar">
+        <div className="sub-bar">
+          <button type="button" onClick={props.onImport}>
+            JSONを読み込む
+          </button>
           <button type="button" disabled>
             人物を追加
           </button>
@@ -91,7 +106,7 @@ export function Toolbar(props: ToolbarProps) {
           <button type="button" disabled>
             書き出し
           </button>
-          <span>編集機能は準備中です</span>
+          <span>点線のボタンは準備中です</span>
         </div>
       )}
     </header>

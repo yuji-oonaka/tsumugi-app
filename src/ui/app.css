@@ -65,13 +65,13 @@ button:disabled {
   border-style: dashed;
 }
 
-button.primary {
+button.primary:not(:disabled) {
   color: #fff;
   background: var(--indigo);
   border-color: var(--indigo);
 }
 
-button.primary:hover {
+button.primary:not(:disabled):hover {
   background: #1d3760;
 }
 
@@ -104,9 +104,8 @@ button.primary:hover {
   line-height: 1.3;
 }
 
-.sample-note,
 .lock-state,
-.edit-bar span,
+.sub-bar span,
 .drawer-edit span,
 .hint {
   color: var(--ink-soft);
@@ -115,7 +114,7 @@ button.primary:hover {
 
 .view-controls,
 .lock-controls,
-.edit-bar,
+.sub-bar,
 .top-select {
   display: flex;
   gap: 8px;
@@ -163,8 +162,18 @@ button.primary:hover {
   border-color: var(--indigo);
 }
 
-.edit-bar {
+.sub-bar {
   flex-basis: 100%;
+}
+
+.notice {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: #f6e9c8;
+  border-bottom: 1px solid #d9c38a;
 }
 
 /* 家系図 */
@@ -290,7 +299,13 @@ button.primary:hover {
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
   margin: auto;
+  padding: 24px;
+  text-align: center;
 }
 
 .legend {
@@ -461,6 +476,38 @@ dialog h2 {
   justify-content: flex-end;
 }
 
-.issues {
-  padding: 32px;
+.path {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.issue-list li {
+  display: flex;
+  flex-direction: column;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--madder);
+}
+
+.startup-error {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.startup-error h1 {
+  font-size: 22px;
 }

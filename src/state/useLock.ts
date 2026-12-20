@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { createCredential, verifyPassword, type Credential } from "./password";
 
-/** 閲覧ロックの状態。起動時は必ずロック中。パスワードはまだ保存されない */
-export function useLock() {
+/** 閲覧ロックの状態。起動時は必ずロック中 */
+export function useLock(
+  credential: Credential | null,
+  saveCredential: (credential: Credential) => Promise<void>,
+) {
   const [locked, setLocked] = useState(true);
-  const [credential, setCredential] = useState<Credential | null>(null);
 
   return {
     locked,
@@ -15,10 +17,7 @@ export function useLock() {
       if (ok) setLocked(false);
       return ok;
     },
-    changePassword: async (password: string) => {
-      setCredential(await createCredential(password));
-    },
+    changePassword: async (password: string) =>
+      saveCredential(await createCredential(password)),
   };
 }
-
-export type Lock = ReturnType<typeof useLock>;

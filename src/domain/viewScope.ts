@@ -2,7 +2,8 @@ import { isParentLine } from "./parentGraph";
 import type { FamilyData } from "./types";
 
 /** all: 全体 / focus: 基準人物とその子孫 / ancestors: 基準人物とその先祖 */
-export type ViewMode = "all" | "focus" | "ancestors";
+export const VIEW_MODES = ["all", "focus", "ancestors"] as const;
+export type ViewMode = (typeof VIEW_MODES)[number];
 
 /** 表示モードと基準人物から、表示対象の人物と関係だけを取り出す */
 export function selectVisible(

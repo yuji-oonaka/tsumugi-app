@@ -1,47 +1,6 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useState } from "react";
 import { findPasswordProblem, INITIAL_PASSWORD } from "../state/password";
-
-interface ModalProps {
-  title: string;
-  onClose: () => void;
-  onSubmit: () => void;
-  children: ReactNode;
-}
-
-function Modal({ title, onClose, onSubmit, children }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    onSubmit();
-  };
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-    >
-      <form onSubmit={handleSubmit}>
-        <h2>{title}</h2>
-        {children}
-      </form>
-    </dialog>
-  );
-}
+import { Modal } from "./Modal";
 
 interface PasswordFieldProps {
   label: string;
@@ -118,12 +77,14 @@ export function UnlockDialog({
 
 interface ChangePasswordDialogProps {
   usesInitialPassword: boolean;
+  settingsPath: string;
   onChange: (password: string) => Promise<void>;
   onClose: () => void;
 }
 
 export function ChangePasswordDialog({
   usesInitialPassword,
+  settingsPath,
   onChange,
   onClose,
 }: ChangePasswordDialogProps) {
@@ -135,8 +96,14 @@ export function ChangePasswordDialog({
     const found = findPasswordProblem(password, confirmation);
     setProblem(found);
     if (found) return;
-    await onChange(password);
-    onClose();
+    try {
+      await onChange(password);
+      onClose();
+    } catch (reason) {
+      setProblem(
+        `保存できなかったため、パスワードは変わっていません。${reason}`,
+      );
+    }
   };
   return (
     <Modal title="パスワードを変更" onClose={onClose} onSubmit={submit}>
@@ -156,7 +123,9 @@ export function ChangePasswordDialog({
       />
       <p className="hint">
         このロックは誤操作を防ぐためのもので、データは暗号化されません。
-        開発中のため、アプリを閉じると初期パスワードに戻ります。
+        忘れたときは、アプリを終了して次のファイルを削除すると初期パスワードに戻ります。家系図は消えません。
+        <br />
+        <span className="path">{settingsPath}</span>
       </p>
       <p className="error" role="alert">
         {problem}
