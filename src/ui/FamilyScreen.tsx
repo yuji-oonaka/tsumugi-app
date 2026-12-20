@@ -6,17 +6,21 @@ import {
   updatePerson,
 } from "../domain/editPeople";
 import type { FamilyData, Person, Relation } from "../domain/types";
+import type { Step } from "../state/familyStore";
 import type { Settings } from "../state/settings";
 import { displayName } from "./displayName";
 import { DeletePersonDialog } from "./EditDialogs";
+import { EditList } from "./EditList";
 import { FamilyView } from "./FamilyView";
+import { HistoryList } from "./HistoryList";
+import { PersonDetail } from "./PersonDetail";
 import { PersonDialog } from "./PersonDialog";
-import { PersonDrawer } from "./PersonDrawer";
 import {
   AddRelationDialog,
   EditRelationDialog,
   type ApplyChange,
 } from "./RelationDialogs";
+import { SidePanel, type PanelTab } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
 import { useUndoShortcut } from "./useUndoShortcut";
 
@@ -28,8 +32,8 @@ interface FamilyScreenProps {
   isSample: boolean;
   locked: boolean;
   notice: string | null;
-  /** 元に戻せる直近の操作の名前。なければ null */
-  undoLabel: string | null;
+  /** 元に戻せる操作。最後が直近 */
+  history: readonly Step[];
   /** 直近に保存した内容の説明 */
   message: string;
   /** 中心の人か表示範囲が変わったとき。サンプル表示中は渡さない */
@@ -50,12 +54,14 @@ interface FamilyScreenProps {
 }
 
 export function FamilyScreen(props: FamilyScreenProps) {
-  const { data, isSample, locked, notice } = props;
+  const { data, isSample, locked, notice, history } = props;
   const [view, setView] = useState<View>({
     topId: props.initialView.topId,
     mode: props.initialView.mode,
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** 右パネルで開いているタブ。閉じていれば null */
+  const [openTab, setOpenTab] = useState<PanelTab | null>(null);
   const [editing, setEditing] = useState<{
     person: Person;
     isNew: boolean;
@@ -70,11 +76,23 @@ export function FamilyScreen(props: FamilyScreenProps) {
     ? view.topId
     : (data.people[0]?.id ?? "");
   const canEdit = !locked && !isSample;
+  const undoLabel = history[history.length - 1]?.label ?? null;
+  // 履歴には人の名前が出るため、編集できないときは見せない
+  const tab = openTab === "history" && !canEdit ? "list" : openTab;
 
   const changeView = (patch: Partial<View>) => {
     const next = { ...view, ...patch };
     setView(next);
     props.onViewChange?.(next);
+  };
+  /** 人を選んだら、どこから選んでも詳細を見せる */
+  const select = (id: string) => {
+    setSelectedId(id);
+    setOpenTab("detail");
+  };
+  const closePanel = () => {
+    setSelectedId(null);
+    setOpenTab(null);
   };
   const setTop = (id: string) => {
     changeView({ topId: id });
@@ -93,7 +111,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
       await props.onApply(`「${person.name}」の追加`, (current) =>
         addPerson(current, person),
       );
-      setSelectedId(person.id);
+      select(person.id);
       // 関係のない人は「全体」にしか表示されない
       if (mode !== "all") changeView({ mode: "all" });
     } else if (person) {
@@ -103,7 +121,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
     }
     setEditing(null);
   };
-  useUndoShortcut(canEdit && props.undoLabel !== null, props.onUndo);
+  useUndoShortcut(canEdit && undoLabel !== null, props.onUndo);
 
   const selected = data.people.find((p) => p.id === selectedId);
 
@@ -115,7 +133,8 @@ export function FamilyScreen(props: FamilyScreenProps) {
         topId={topId}
         isSample={isSample}
         locked={locked}
-        undoLabel={props.undoLabel}
+        undoLabel={undoLabel}
+        listOpen={tab === "list"}
         message={props.message}
         onModeChange={(value) => changeView({ mode: value })}
         onTopChange={setTop}
@@ -129,6 +148,9 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onExportHtml={() => props.onExportHtml(topId)}
         onAddPerson={() => setEditing({ person: createPerson(), isNew: true })}
         onUndo={props.onUndo}
+        onToggleList={() =>
+          tab === "list" ? closePanel() : setOpenTab("list")
+        }
       />
       {notice && (
         <div className="notice" role="status">
@@ -157,7 +179,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
             mode={mode}
             topId={topId}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={select}
             onSetTop={setTop}
             cardActions={
               canEdit
@@ -169,24 +191,72 @@ export function FamilyScreen(props: FamilyScreenProps) {
             }
           />
         )}
-        {selected && (
-          <PersonDrawer
-            key={selected.id}
-            person={selected}
-            data={data}
-            topId={topId}
-            editActions={
-              canEdit
-                ? {
-                    onEdit: () => edit(selected),
-                    onAddRelation: () => setRelating(selected),
-                    onEditRelation: setEditingRelation,
-                  }
-                : undefined
-            }
-            onSelect={setSelectedId}
-            onSetTop={() => setTop(selected.id)}
-            onClose={() => setSelectedId(null)}
+        {tab && (
+          <SidePanel
+            active={tab}
+            onChange={setOpenTab}
+            onClose={closePanel}
+            tabs={[
+              {
+                id: "detail",
+                label: "詳細",
+                contentKey: selected?.id,
+                content: selected ? (
+                  <PersonDetail
+                    person={selected}
+                    data={data}
+                    topId={topId}
+                    editActions={
+                      canEdit
+                        ? {
+                            onEdit: () => edit(selected),
+                            onAddRelation: () => setRelating(selected),
+                            onEditRelation: setEditingRelation,
+                          }
+                        : undefined
+                    }
+                    onSelect={select}
+                    onSetTop={() => setTop(selected.id)}
+                  />
+                ) : (
+                  <p className="hint">
+                    家系図のカードか「編集一覧」の名前を選ぶと、ここに詳細が出ます。
+                  </p>
+                ),
+              },
+              {
+                id: "list",
+                label: "編集一覧",
+                content: (
+                  <EditList
+                    data={data}
+                    mode={mode}
+                    topId={topId}
+                    selectedId={selectedId}
+                    onSelect={select}
+                    editActions={
+                      canEdit
+                        ? {
+                            onEditPerson: edit,
+                            onEditRelation: setEditingRelation,
+                          }
+                        : undefined
+                    }
+                  />
+                ),
+              },
+              ...(canEdit
+                ? [
+                    {
+                      id: "history" as const,
+                      label: "履歴",
+                      content: (
+                        <HistoryList history={history} onUndo={props.onUndo} />
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
           />
         )}
       </div>
@@ -216,7 +286,11 @@ export function FamilyScreen(props: FamilyScreenProps) {
               `「${displayName(deleting)}」の削除`,
               (current) => removePerson(current, deleting.id),
             );
-            if (selectedId === deleting.id) setSelectedId(null);
+            if (selectedId === deleting.id) {
+              setSelectedId(null);
+              // 一覧から続けて編集しているときは、一覧を開いたままにする
+              if (tab === "detail") setOpenTab(null);
+            }
             setEditing(null);
           }}
           onClose={() => setDeleting(null)}

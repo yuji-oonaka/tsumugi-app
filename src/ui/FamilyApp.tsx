@@ -89,7 +89,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         isSample={sample !== null}
         locked={lock.locked}
         notice={notice}
-        undoLabel={history[history.length - 1]?.label ?? null}
+        history={history}
         message={message}
         onViewChange={sample ? undefined : saveView}
         onDismissNotice={() => setNotice(null)}

@@ -9,6 +9,8 @@ interface ToolbarProps {
   isSample: boolean;
   locked: boolean;
   undoLabel: string | null;
+  /** 編集一覧を開いている */
+  listOpen: boolean;
   message: string;
   onModeChange: (mode: ViewMode) => void;
   onTopChange: (id: string) => void;
@@ -22,6 +24,7 @@ interface ToolbarProps {
   onExportHtml: () => void;
   onAddPerson: () => void;
   onUndo: () => void;
+  onToggleList: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
@@ -39,6 +42,14 @@ export function Toolbar(props: ToolbarProps) {
           onTopChange={props.onTopChange}
         />
       )}
+
+      <button
+        type="button"
+        aria-expanded={props.listOpen}
+        onClick={props.onToggleList}
+      >
+        編集一覧
+      </button>
 
       <div className="lock-controls">
         {locked ? (

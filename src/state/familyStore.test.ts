@@ -83,6 +83,20 @@ describe("createFamilyStore", () => {
     expect(store.getState().data).toEqual(initial);
   });
 
+  it("履歴に操作の名前と時刻を残し、元に戻した操作は消す", async () => {
+    const { store } = setup();
+    const start = Date.now();
+    await store.apply("追加1", (data) => addPerson(data, person("x")));
+    await store.apply("追加2", (data) => addPerson(data, person("y")));
+    const { history } = store.getState();
+    expect(history.map((step) => step.label)).toEqual(["追加1", "追加2"]);
+    expect(history[0].at).toBeGreaterThanOrEqual(start);
+    expect(history[1].at).toBeGreaterThanOrEqual(history[0].at);
+
+    await store.undo();
+    expect(store.getState().history).toEqual([history[0]]);
+  });
+
   it("保存に失敗したら、データも履歴も変えない", async () => {
     const { store, saveFamily } = setup();
     await store.apply("追加", (data) => addPerson(data, person("new")));

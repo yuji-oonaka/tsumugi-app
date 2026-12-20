@@ -2,9 +2,11 @@ import type { FamilyData } from "../domain/types";
 import { serializeFamily } from "../io/familyFile";
 import type { SaveKind, Storage } from "./storage";
 
-interface Step {
+export interface Step {
   /** 操作の名前（例: 「架空 花」の削除） */
   label: string;
+  /** 操作した時刻（ミリ秒） */
+  at: number;
   /** 操作の直前のデータ。人物と関係を丸ごと持つため、まとめて消えた関係も戻せる */
   before: FamilyData;
 }
@@ -51,7 +53,10 @@ export function createFamilyStore(initial: FamilyData, storage: Storage) {
       save(
         {
           data: change(state.data),
-          history: [...state.history, { label, before: state.data }],
+          history: [
+            ...state.history,
+            { label, at: Date.now(), before: state.data },
+          ],
           message: `保存しました: ${label}`,
         },
         kind,
