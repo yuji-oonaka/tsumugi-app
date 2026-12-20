@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { getRelatives } from "../domain/relatives";
 import type { FamilyData, Person } from "../domain/types";
+import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
 
 const FIELDS: { key: keyof Person; label: string }[] = [
@@ -47,7 +48,7 @@ export function PersonDrawer({
     person.id,
   );
   const nameOf = (id: string) =>
-    data.people.find((p) => p.id === id)?.name || "名前未登録";
+    displayName(data.people.find((p) => p.id === id));
   const groups = [
     { label: "親", links: parents, adoptedLabel: "養親" },
     { label: "配偶者", links: spouses.map((id) => ({ id, adopted: false })) },
@@ -56,14 +57,14 @@ export function PersonDrawer({
   ].filter((group) => group.links.length > 0);
 
   return (
-    <aside className="drawer" aria-label={`${person.name}の詳細`}>
+    <aside className="drawer" aria-label={`${displayName(person)}の詳細`}>
       <button type="button" className="drawer-close" onClick={onClose}>
         閉じる
       </button>
       <div className="drawer-head">
         <Portrait person={person} />
         <div>
-          <h2>{person.name || "名前未登録"}</h2>
+          <h2>{displayName(person)}</h2>
           <p>{person.role}</p>
         </div>
       </div>

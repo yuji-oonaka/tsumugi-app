@@ -1,9 +1,10 @@
 import type { Person } from "../domain/types";
 import type { ViewMode } from "../domain/viewScope";
+import { displayName } from "./displayName";
 
 const MODES: { value: ViewMode; label: string; hint: string }[] = [
   { value: "all", label: "全体", hint: "登録されている全員" },
-  { value: "focus", label: "フォーカス", hint: "基準の人とその子孫・配偶者" },
+  { value: "focus", label: "フォーカス", hint: "基準の人とその配偶者・子" },
   {
     value: "ancestors",
     label: "上へさかのぼる",
@@ -55,7 +56,7 @@ export function Toolbar(props: ToolbarProps) {
             >
               {people.map((person) => (
                 <option key={person.id} value={person.id}>
-                  {person.name}
+                  {displayName(person)}
                 </option>
               ))}
             </select>

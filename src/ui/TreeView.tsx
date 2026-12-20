@@ -4,6 +4,7 @@ import {
   CARD_WIDTH,
   type TreeLayout,
 } from "../layout/computeTreeLayout";
+import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
 
 interface TreeViewProps {
@@ -41,13 +42,13 @@ export function TreeView({
               type="button"
               className={isTop ? "card top" : "card"}
               style={{ left: x, top: y, width: CARD_WIDTH, height: CARD_HEIGHT }}
-              title={person.name}
+              title={displayName(person)}
               aria-pressed={id === selectedId}
               onClick={() => onSelect(id)}
             >
               {isTop && <span className="top-mark">基準</span>}
               <Portrait person={person} />
-              <span className="card-name">{person.name || "名前未登録"}</span>
+              <span className="card-name">{displayName(person)}</span>
               <span className="card-role">{person.role}</span>
             </button>
           );

@@ -328,6 +328,50 @@ button.primary:not(:disabled):hover {
   color: var(--ink-soft);
 }
 
+/* 基準を移すチップ */
+
+.chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  max-height: 25vh;
+  padding: 10px 20px;
+  overflow-y: auto;
+}
+
+.chip-group {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chip-label {
+  flex: none;
+  padding-top: 5px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.chips ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  list-style: none;
+}
+
+.chips button {
+  overflow-wrap: anywhere;
+  border-radius: 17px;
+}
+
+.chips small {
+  margin-left: 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
 /* 詳細ドロワー */
 
 .drawer {

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { person, relation } from "./testData";
 import { selectVisible, type ViewMode } from "./viewScope";
 
-// 祖父母(gp, gm) → 父(f)と叔母(aunt)。父と母(m)の養子が本人(me)。mp は母の親
+// 祖父母(gp, gm) → 父(f)と叔母(aunt)。父と母(m)の養子が本人(me)。mp は母の親。
+// step は、父との親子関係が未登録の、母の連れ子
 const data = {
-  people: ["gp", "gm", "f", "aunt", "m", "mp", "me"].map(person),
+  people: ["gp", "gm", "f", "aunt", "m", "mp", "me", "step"].map(person),
   relations: [
     relation("r1", "spouse", "gp", "gm"),
     relation("r2", "parent_child", "gp", "f"),
@@ -14,6 +15,7 @@ const data = {
     relation("r6", "parent_child", "mp", "m"),
     relation("r7", "adopt", "f", "me"),
     relation("r8", "adopt", "m", "me"),
+    relation("r9", "parent_child", "m", "step"),
   ],
 };
 const visibleIds = (mode: ViewMode, topId: string) =>
@@ -26,9 +28,27 @@ describe("selectVisible", () => {
     expect(selectVisible(data, "all", "me")).toBe(data);
   });
 
-  it("フォーカスは、基準人物と子孫、その配偶者を表示する", () => {
-    expect(visibleIds("focus", "gp")).toBe("gp gm f aunt m me");
+  it("フォーカスは、本人・配偶者・子だけを表示する", () => {
+    // 孫(me)や、子の配偶者(m)は含めない
+    expect(visibleIds("focus", "gp")).toBe("gp gm f aunt");
+    expect(visibleIds("focus", "aunt")).toBe("aunt");
+  });
+
+  it("フォーカスは養子を含み、配偶者の連れ子は含めない", () => {
     expect(visibleIds("focus", "f")).toBe("f m me");
+    expect(visibleIds("focus", "m")).toBe("f m me step");
+  });
+
+  it("フォーカスは、配偶者が複数いれば全員を表示する", () => {
+    const remarried = {
+      people: ["a", "b", "c"].map(person),
+      relations: [
+        relation("r1", "spouse", "a", "b"),
+        relation("r2", "spouse", "c", "a"),
+      ],
+    };
+    const { people } = selectVisible(remarried, "focus", "a");
+    expect(people).toHaveLength(3);
   });
 
   it("上へさかのぼるは、養親を含む直系の先祖だけを表示する", () => {

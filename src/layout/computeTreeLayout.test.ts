@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sampleText from "../../samples/sample-family-v5.json?raw";
 import { person, relation } from "../domain/testData";
+import { selectVisible } from "../domain/viewScope";
 import type { FamilyData, Relation } from "../domain/types";
 import { parseFamilyJson } from "../io/parseFamilyJson";
 import {
@@ -122,6 +123,29 @@ describe("computeTreeLayout", () => {
     );
     expectNoOverlap(layout);
     expect(layout.connectors).toHaveLength(3);
+  });
+
+  it("フォーカス表示でも、再婚と養子を含む核家族を2段に並べる", () => {
+    const data = build(
+      ["gp", "me", "w1", "w2", "c1", "c2", "c3", "g"],
+      relation("r1", "parent_child", "gp", "me"),
+      relation("r2", "spouse", "me", "w1"),
+      relation("r3", "spouse", "me", "w2"),
+      relation("r4", "parent_child", "me", "c1"),
+      relation("r5", "parent_child", "w1", "c1"),
+      relation("r6", "parent_child", "me", "c2"),
+      relation("r7", "parent_child", "w2", "c2"),
+      relation("r8", "adopt", "me", "c3"),
+      relation("r9", "parent_child", "c1", "g"),
+    );
+    const layout = computeTreeLayout(selectVisible(data, "focus", "me"));
+    expect(generationsOf(layout)).toEqual({
+      ...{ me: 0, w1: 0, w2: 0 },
+      ...{ c1: 1, c2: 1, c3: 1 },
+    });
+    expectNoOverlap(layout);
+    expectOneLinePerPair(layout);
+    expect(layout.connectors.flatMap((c) => c.pairs)).toHaveLength(7);
   });
 
   it("夫婦の左右を、それぞれの親の左右に合わせる", () => {

@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
+import { getFocusNeighbors } from "../domain/focusNeighbors";
 import type { FamilyData } from "../domain/types";
 import { selectVisible } from "../domain/viewScope";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
 import type { Settings } from "../state/settings";
+import { displayName } from "./displayName";
 import { PersonDrawer } from "./PersonDrawer";
+import { RelativeChips } from "./RelativeChips";
 import { Toolbar } from "./Toolbar";
 import { TreeLegend, TreeView } from "./TreeView";
 
@@ -47,7 +50,14 @@ export function FamilyScreen(props: FamilyScreenProps) {
     [data, mode, topId],
   );
   const layout = useMemo(() => computeTreeLayout(visible), [visible]);
+  const neighbors = useMemo(
+    () => (mode === "focus" ? getFocusNeighbors(data.relations, topId) : null),
+    [data, mode, topId],
+  );
   const selected = data.people.find((p) => p.id === selectedId);
+  const nameOf = (id: string) =>
+    displayName(data.people.find((p) => p.id === id));
+  const setTop = (id: string) => changeView({ topId: id });
 
   return (
     <div className="app">
@@ -58,7 +68,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         isSample={isSample}
         locked={locked}
         onModeChange={(value) => changeView({ mode: value })}
-        onTopChange={(id) => changeView({ topId: id })}
+        onTopChange={setTop}
         onCloseSample={props.onCloseSample}
         onUnlock={props.onUnlock}
         onLock={props.onLock}
@@ -88,6 +98,28 @@ export function FamilyScreen(props: FamilyScreenProps) {
       ) : (
         <div className="workspace">
           <div className="tree-area">
+            {neighbors && (
+              <RelativeChips
+                groups={[
+                  {
+                    label: "親",
+                    items: neighbors.parents.map(({ id, adopted }) => ({
+                      id,
+                      name: nameOf(id),
+                      note: adopted ? "養親" : undefined,
+                    })),
+                  },
+                  {
+                    label: "兄弟姉妹",
+                    items: neighbors.siblings.map((id) => ({
+                      id,
+                      name: nameOf(id),
+                    })),
+                  },
+                ]}
+                onSelect={setTop}
+              />
+            )}
             <TreeView
               people={visible.people}
               layout={layout}
@@ -95,6 +127,21 @@ export function FamilyScreen(props: FamilyScreenProps) {
               selectedId={selectedId}
               onSelect={setSelectedId}
             />
+            {neighbors && (
+              <RelativeChips
+                groups={[
+                  {
+                    label: "孫",
+                    items: neighbors.grandchildren.map(({ id, viaIds }) => ({
+                      id,
+                      name: nameOf(id),
+                      note: `${viaIds.map(nameOf).join("・")}の子`,
+                    })),
+                  },
+                ]}
+                onSelect={setTop}
+              />
+            )}
             <TreeLegend
               shown={visible.people.length}
               total={data.people.length}
@@ -108,7 +155,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
               isTop={selected.id === topId}
               locked={locked}
               onSelect={setSelectedId}
-              onSetTop={() => changeView({ topId: selected.id })}
+              onSetTop={() => setTop(selected.id)}
               onClose={() => setSelectedId(null)}
             />
           )}
