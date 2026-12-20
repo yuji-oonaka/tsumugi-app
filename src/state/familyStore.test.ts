@@ -51,6 +51,22 @@ describe("createFamilyStore", () => {
     );
   });
 
+  it("新規作成は置き換えとして保存し、そのあとの追加も含めて1つずつ戻せる", async () => {
+    const { store, saveFamily, initial } = setup();
+    const empty = { people: [], relations: [] };
+    await store.apply("新規作成", () => empty, "replace");
+    expect(saveFamily).toHaveBeenLastCalledWith(
+      serializeFamily(empty),
+      "replace",
+    );
+    await store.apply("追加", (data) => addPerson(data, person("new")));
+
+    await store.undo();
+    expect(store.getState().data).toEqual(empty);
+    await store.undo();
+    expect(store.getState().data).toEqual(initial);
+  });
+
   it("複数の操作を、新しいものから1つずつ戻す", async () => {
     const { store, initial } = setup();
     const renamed = { ...initial.people[0], name: "変更後" };

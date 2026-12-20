@@ -17,13 +17,14 @@ import { ExportHtmlDialog } from "./ExportHtmlDialog";
 import { FamilyScreen } from "./FamilyScreen";
 import { ImportDialog } from "./ImportDialog";
 import { ChangePasswordDialog, UnlockDialog } from "./LockDialogs";
+import { NewFamilyDialog } from "./NewFamilyDialog";
 
 interface FamilyAppProps {
   initial: Extract<StartupResult, { status: "ready" }>;
   storage: Storage;
 }
 
-type DialogName = "unlock" | "changePassword" | "import" | "export";
+type DialogName = "unlock" | "changePassword" | "new" | "import" | "export";
 
 export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const [store] = useState(() => createFamilyStore(initial.data, storage));
@@ -36,7 +37,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
     updateSettings({ password }),
   );
   const [sample, setSample] = useState<FamilyData | null>(null);
-  const [importCount, setImportCount] = useState(0);
+  const [replaceCount, setReplaceCount] = useState(0);
   const [dialog, setDialog] = useState<DialogName | null>(null);
   const [notice, setNotice] = useState<string | null>(
     initial.settingsReset
@@ -47,9 +48,10 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const [htmlTopId, setHtmlTopId] = useState<string | null>(null);
   const closeDialog = () => setDialog(null);
 
-  const importFamily = async (imported: FamilyData) => {
-    await store.apply("家系図ファイルの取り込み", () => imported, "replace");
-    setImportCount((count) => count + 1);
+  /** 家系図を丸ごと置き換える。置き換え前の控えが残り、「元に戻す」でも戻せる */
+  const replaceFamily = async (label: string, next: FamilyData) => {
+    await store.apply(label, () => next, "replace");
+    setReplaceCount((count) => count + 1);
     setSample(null);
   };
   const exportHtml = async (publish: PublishSettings) => {
@@ -81,7 +83,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
     <>
       <FamilyScreen
         // 家系図ごと切り替えたら、表示の状態も作り直す
-        key={sample ? "sample" : importCount}
+        key={sample ? "sample" : replaceCount}
         data={sample ?? data}
         initialView={sample ? { topId: "", mode: "all" } : settings}
         isSample={sample !== null}
@@ -96,6 +98,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onLock={lock.lock}
         onUnlock={() => setDialog("unlock")}
         onChangePassword={() => setDialog("changePassword")}
+        onNewFamily={() => setDialog("new")}
         onImport={() => setDialog("import")}
         onExport={() => setDialog("export")}
         onExportHtml={setHtmlTopId}
@@ -136,11 +139,23 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
           onClose={() => setHtmlTopId(null)}
         />
       )}
+      {dialog === "new" && (
+        <NewFamilyDialog
+          data={data}
+          backupDir={`${initial.dir}\\backups`}
+          onCreate={() =>
+            replaceFamily("新規作成", { people: [], relations: [] })
+          }
+          onClose={closeDialog}
+        />
+      )}
       {dialog === "import" && (
         <ImportDialog
           currentCount={data.people.length}
           backupDir={`${initial.dir}\\backups`}
-          onImport={importFamily}
+          onImport={(imported) =>
+            replaceFamily("家系図ファイルの取り込み", imported)
+          }
           onClose={closeDialog}
         />
       )}

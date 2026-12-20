@@ -29,7 +29,7 @@ const DAILY: BackupKind = BackupKind {
     keep: 14,
 };
 
-/// JSON読込で家系図を置き換える直前の版
+/// JSON読込や新規作成で、家系図を置き換える直前の版
 const BEFORE_IMPORT: BackupKind = BackupKind {
     name_format: "family-before-import-%Y-%m-%d-%H%M%S.json",
     keep: 5,

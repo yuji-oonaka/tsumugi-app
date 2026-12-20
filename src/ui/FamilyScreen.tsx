@@ -40,6 +40,7 @@ interface FamilyScreenProps {
   onLock: () => void;
   onUnlock: () => void;
   onChangePassword: () => void;
+  onNewFamily: () => void;
   onImport: () => void;
   onExport: () => void;
   /** 今の基準の人を渡す */
@@ -139,6 +140,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onUnlock={props.onUnlock}
         onLock={() => leaveForm(props.onLock)}
         onChangePassword={props.onChangePassword}
+        onNewFamily={() => leaveForm(props.onNewFamily)}
         onImport={() => leaveForm(props.onImport)}
         onExport={() => leaveForm(props.onExport)}
         onExportHtml={() => leaveForm(() => props.onExportHtml(topId))}

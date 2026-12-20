@@ -18,6 +18,7 @@ interface ToolbarProps {
   onUnlock: () => void;
   onLock: () => void;
   onChangePassword: () => void;
+  onNewFamily: () => void;
   onImport: () => void;
   onExport: () => void;
   onExportHtml: () => void;
@@ -72,6 +73,14 @@ export function Toolbar(props: ToolbarProps) {
       )}
       {!locked && (
         <div className="sub-bar">
+          <button
+            type="button"
+            // サンプルの裏にある、見えていない家系図を空にしないようにする
+            disabled={isSample || people.length === 0}
+            onClick={props.onNewFamily}
+          >
+            新規作成
+          </button>
           <button type="button" onClick={props.onImport}>
             家系図ファイルを開く
           </button>
