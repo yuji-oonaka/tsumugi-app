@@ -18,6 +18,10 @@ interface ToolbarProps {
   topId: string;
   isSample: boolean;
   locked: boolean;
+  /** 人物の入力欄を開いている */
+  formOpen: boolean;
+  undoLabel: string | null;
+  message: string;
   onModeChange: (mode: ViewMode) => void;
   onTopChange: (id: string) => void;
   onCloseSample: () => void;
@@ -25,10 +29,12 @@ interface ToolbarProps {
   onLock: () => void;
   onChangePassword: () => void;
   onImport: () => void;
+  onAddPerson: () => void;
+  onUndo: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
-  const { people, mode, topId, isSample, locked } = props;
+  const { people, mode, topId, isSample, locked, undoLabel } = props;
   return (
     <header className="toolbar">
       <h1>つむぎ</h1>
@@ -98,7 +104,11 @@ export function Toolbar(props: ToolbarProps) {
           <button type="button" onClick={props.onImport}>
             JSONを読み込む
           </button>
-          <button type="button" disabled>
+          <button
+            type="button"
+            disabled={isSample}
+            onClick={props.onAddPerson}
+          >
             人物を追加
           </button>
           <button type="button" disabled>
@@ -107,7 +117,16 @@ export function Toolbar(props: ToolbarProps) {
           <button type="button" disabled>
             書き出し
           </button>
-          <span>点線のボタンは準備中です</span>
+          <button
+            type="button"
+            // 入力中に元に戻すと、編集中の人が消えることがある
+            disabled={isSample || props.formOpen || undoLabel === null}
+            title={undoLabel ? `${undoLabel}を元に戻す（Ctrl+Z）` : undefined}
+            onClick={props.onUndo}
+          >
+            元に戻す
+          </button>
+          <span role="status">{!isSample && props.message}</span>
         </div>
       )}
     </header>

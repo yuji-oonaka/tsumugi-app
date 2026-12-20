@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { TopRelation } from "../domain/topRelations";
 import type { Person, RelationType } from "../domain/types";
+import type { ViewMode } from "../domain/viewScope";
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -18,34 +19,39 @@ const TOP_RELATION_LABELS: Record<TopRelation, string> = {
 
 /** 注目しているカードが見えるようにスクロールする。戻り値はカードの登録用 */
 function useFollowCards(
-  layout: TreeLayout,
+  mode: ViewMode,
   topId: string,
   selectedId: string | null,
 ) {
   const cards = useRef(new Map<string, HTMLElement>());
-  const lastLayout = useRef<TreeLayout | null>(null);
+  const last = useRef<{ mode: ViewMode; topId: string } | null>(null);
 
-  // 詳細を開くと表示が狭くなるため、その人のカードが隠れたときだけ動かす
   useEffect(() => {
-    if (selectedId === null) return;
-    cards.current
-      .get(selectedId)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedId]);
+    const previous = last.current;
+    last.current = { mode, topId };
+    const viewChanged = previous?.mode !== mode || previous.topId !== topId;
 
-  // 基準の人か配置が変わったら、基準の人を中央へ移す
-  useEffect(() => {
-    // 配置ごと変わったときは、移動の様子を見せても意味がないためすぐに移す
-    const animate =
-      lastLayout.current === layout &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    lastLayout.current = layout;
-    cards.current.get(topId)?.scrollIntoView({
-      block: "center",
-      inline: "center",
-      behavior: animate ? "smooth" : "auto",
-    });
-  }, [topId, layout]);
+    // 基準の人か表示範囲が変わったら、基準の人を中央へ移す。
+    // 人物の編集で配置が変わっただけのときは、見ている場所を動かさない
+    if (viewChanged) {
+      // 配置ごと変わったときは、移動の様子を見せても意味がないためすぐに移す
+      const animate =
+        previous?.mode === "all" &&
+        mode === "all" &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      cards.current.get(topId)?.scrollIntoView({
+        block: "center",
+        inline: "center",
+        behavior: animate ? "smooth" : "auto",
+      });
+    }
+    // 詳細を開くと表示が狭くなるため、その人のカードが隠れたときだけ動かす
+    if (selectedId !== null && !(viewChanged && selectedId === topId)) {
+      cards.current
+        .get(selectedId)
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [mode, topId, selectedId]);
 
   return (id: string) => (element: HTMLElement | null) => {
     if (element) cards.current.set(id, element);
@@ -56,6 +62,7 @@ function useFollowCards(
 interface TreeViewProps {
   people: Person[];
   layout: TreeLayout;
+  mode: ViewMode;
   topId: string;
   topRelations: ReadonlyMap<string, TopRelation>;
   selectedId: string | null;
@@ -65,6 +72,7 @@ interface TreeViewProps {
 export function TreeView({
   people,
   layout,
+  mode,
   topId,
   topRelations,
   selectedId,
@@ -72,7 +80,7 @@ export function TreeView({
 }: TreeViewProps) {
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
-  const registerCard = useFollowCards(layout, topId, selectedId);
+  const registerCard = useFollowCards(mode, topId, selectedId);
 
   return (
     <main className="tree-scroll">

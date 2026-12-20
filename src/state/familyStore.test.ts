@@ -1,0 +1,93 @@
+import { describe, expect, it, vi } from "vitest";
+import { addPerson, removePerson, updatePerson } from "../domain/editPeople";
+import { person } from "../domain/testData";
+import { serializeFamily } from "../io/familyFile";
+import { loadSample } from "../io/loadSample";
+import { createFamilyStore } from "./familyStore";
+import type { Storage } from "./storage";
+
+function setup() {
+  const saveFamily = vi.fn<Storage["saveFamily"]>(async () => {});
+  const initial = loadSample();
+  const store = createFamilyStore(initial, {
+    dir: async () => "",
+    loadFamily: async () => null,
+    saveFamily,
+    loadSettings: async () => null,
+    saveSettings: async () => {},
+  });
+  return { store, saveFamily, initial };
+}
+
+describe("createFamilyStore", () => {
+  it("操作ごとに保存し、変更を知らせる", async () => {
+    const { store, saveFamily, initial } = setup();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    await store.apply("追加", (data) => addPerson(data, person("new")));
+
+    expect(saveFamily).toHaveBeenCalledExactlyOnceWith(
+      serializeFamily(store.getState().data),
+      "edit",
+    );
+    expect(store.getState().data.people[initial.people.length].id).toBe("new");
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("人物の削除を元に戻すと、一緒に消えた関係も戻り、保存される", async () => {
+    const { store, saveFamily, initial } = setup();
+    await store.apply("削除", (data) => removePerson(data, "p4"));
+    // p4 につながる関係: 両親2件、配偶1件、子3件
+    expect(store.getState().data.relations).toHaveLength(
+      initial.relations.length - 6,
+    );
+
+    await store.undo();
+    expect(store.getState().data).toEqual(initial);
+    expect(saveFamily).toHaveBeenLastCalledWith(
+      serializeFamily(initial),
+      "edit",
+    );
+  });
+
+  it("複数の操作を、新しいものから1つずつ戻す", async () => {
+    const { store, initial } = setup();
+    const renamed = { ...initial.people[0], name: "変更後" };
+    await store.apply("編集", (data) => updatePerson(data, renamed));
+    await store.apply("削除", (data) => removePerson(data, "p2"));
+
+    await store.undo();
+    expect(store.getState().data.people[0].name).toBe("変更後");
+    expect(store.getState().data.people[1].id).toBe("p2");
+    await store.undo();
+    expect(store.getState().data).toEqual(initial);
+    expect(store.getState().history).toEqual([]);
+    await store.undo();
+    expect(store.getState().data).toEqual(initial);
+  });
+
+  it("保存に失敗したら、データも履歴も変えない", async () => {
+    const { store, saveFamily } = setup();
+    await store.apply("追加", (data) => addPerson(data, person("new")));
+    const before = store.getState();
+
+    saveFamily.mockRejectedValue("書き込めません");
+    await expect(
+      store.apply("削除", (data) => removePerson(data, "p1")),
+    ).rejects.toBe("書き込めません");
+    await expect(store.undo()).rejects.toBe("書き込めません");
+    expect(store.getState()).toBe(before);
+  });
+
+  it("保存が終わる前の操作は受け付けない", async () => {
+    const { store, saveFamily } = setup();
+    const add = (id: string) =>
+      store.apply("追加", (data) => addPerson(data, person(id)));
+    const first = add("x");
+    await expect(add("y")).rejects.toThrow("前の保存");
+    await first;
+    expect(saveFamily).toHaveBeenCalledOnce();
+    await add("y");
+    expect(saveFamily).toHaveBeenCalledTimes(2);
+  });
+});

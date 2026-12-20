@@ -75,6 +75,16 @@ button.primary:not(:disabled):hover {
   background: #1d3760;
 }
 
+button.danger:not(:disabled) {
+  color: var(--madder);
+  border-color: var(--madder);
+}
+
+button.danger:not(:disabled):hover {
+  color: #fff;
+  background: var(--madder);
+}
+
 :focus-visible {
   outline: 3px solid #7f9fd0;
   outline-offset: 2px;
@@ -455,6 +465,7 @@ button.primary:not(:disabled):hover {
 
 .drawer dd {
   min-width: 0;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -529,11 +540,39 @@ dialog h2 {
   gap: 4px;
 }
 
-.field input {
+.field :is(input, select, textarea) {
+  width: 100%;
   min-height: 38px;
   padding: 4px 10px;
+  background: var(--surface);
   border: 1px solid #8a979c;
   border-radius: 6px;
+}
+
+.field textarea {
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+
+.field ::placeholder {
+  color: #6f7c82;
+}
+
+.person-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 入力欄が長くても、保存ボタンとエラーが常に見えるようにする */
+.form-footer {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
 }
 
 .error {

@@ -17,9 +17,11 @@ interface PersonDrawerProps {
   person: Person;
   data: FamilyData;
   isTop: boolean;
-  locked: boolean;
+  canEdit: boolean;
   onSelect: (id: string) => void;
   onSetTop: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
   onClose: () => void;
 }
 
@@ -27,9 +29,11 @@ export function PersonDrawer({
   person,
   data,
   isTop,
-  locked,
+  canEdit,
   onSelect,
   onSetTop,
+  onEdit,
+  onDelete,
   onClose,
 }: PersonDrawerProps) {
   useEffect(() => {
@@ -104,15 +108,14 @@ export function PersonDrawer({
         </section>
       ))}
 
-      {!locked && (
+      {canEdit && (
         <div className="drawer-edit">
-          <button type="button" disabled>
+          <button type="button" onClick={onEdit}>
             編集
           </button>
-          <button type="button" disabled>
+          <button type="button" className="danger" onClick={onDelete}>
             削除
           </button>
-          <span>準備中</span>
         </div>
       )}
     </aside>
