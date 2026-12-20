@@ -67,6 +67,7 @@ pub enum SaveKind {
 pub enum ExportKind {
     Json,
     Html,
+    Csv,
 }
 
 /// エラーに、対象のファイルやフォルダの場所を付ける
@@ -184,6 +185,7 @@ pub async fn export_file(
     let (title, filter, extension) = match kind {
         ExportKind::Json => ("バックアップを保存", "家系図ファイル", "json"),
         ExportKind::Html => ("閲覧専用HTMLを書き出す", "HTML", "html"),
+        ExportKind::Csv => ("CSVを書き出す", "CSV", "csv"),
     };
     let name = format!("tsumugi-{}.{extension}", Local::now().format("%Y-%m-%d"));
     let Some(chosen) = window

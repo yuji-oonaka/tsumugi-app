@@ -46,7 +46,7 @@ interface FamilyScreenProps {
   onChangePassword: () => void;
   onNewFamily: () => void;
   onImport: () => void;
-  onExport: () => void;
+  onExport: (kind: "json" | "csv") => void;
   /** 今の中心の人を渡す */
   onExportHtml: (topId: string) => void;
   onUndo: () => void;

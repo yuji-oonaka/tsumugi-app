@@ -183,6 +183,7 @@ button.danger:not(:disabled):hover {
 }
 
 .sub-bar {
+  flex-wrap: wrap;
   flex-basis: 100%;
 }
 

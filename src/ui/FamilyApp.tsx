@@ -4,6 +4,7 @@ import {
   type PublishSettings,
 } from "../domain/publicFamily";
 import type { FamilyData } from "../domain/types";
+import { createFamilyCsv } from "../io/familyCsv";
 import { serializeFamily } from "../io/familyFile";
 import { loadSample } from "../io/loadSample";
 import { createFamilyStore } from "../state/familyStore";
@@ -24,7 +25,8 @@ interface FamilyAppProps {
   storage: Storage;
 }
 
-type DialogName = "unlock" | "changePassword" | "new" | "import" | "export";
+type DialogName =
+  "unlock" | "changePassword" | "new" | "import" | "json" | "csv";
 
 export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const [store] = useState(() => createFamilyStore(initial.data, storage));
@@ -100,7 +102,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onChangePassword={() => setDialog("changePassword")}
         onNewFamily={() => setDialog("new")}
         onImport={() => setDialog("import")}
-        onExport={() => setDialog("export")}
+        onExport={setDialog}
         onExportHtml={setHtmlTopId}
         onUndo={undo}
         onApply={(label, change) => store.apply(label, change)}
@@ -123,10 +125,16 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
           onClose={closeDialog}
         />
       )}
-      {dialog === "export" && (
+      {(dialog === "json" || dialog === "csv") && (
         <ExportDialog
+          kind={dialog}
           data={data}
-          onExport={() => storage.exportFile(serializeFamily(data), "json")}
+          onExport={() =>
+            storage.exportFile(
+              dialog === "csv" ? createFamilyCsv(data) : serializeFamily(data),
+              dialog,
+            )
+          }
           onClose={closeDialog}
         />
       )}

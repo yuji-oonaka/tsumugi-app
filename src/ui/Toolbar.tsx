@@ -20,7 +20,7 @@ interface ToolbarProps {
   onChangePassword: () => void;
   onNewFamily: () => void;
   onImport: () => void;
-  onExport: () => void;
+  onExport: (kind: "json" | "csv") => void;
   onExportHtml: () => void;
   onAddPerson: () => void;
   onUndo: () => void;
@@ -99,7 +99,7 @@ export function Toolbar(props: ToolbarProps) {
           <button
             type="button"
             disabled={isSample || people.length === 0}
-            onClick={props.onExport}
+            onClick={() => props.onExport("json")}
           >
             バックアップを保存
           </button>
@@ -109,6 +109,13 @@ export function Toolbar(props: ToolbarProps) {
             onClick={props.onExportHtml}
           >
             閲覧専用HTMLを書き出す
+          </button>
+          <button
+            type="button"
+            disabled={isSample || people.length === 0}
+            onClick={() => props.onExport("csv")}
+          >
+            CSVを書き出す
           </button>
           <button
             type="button"

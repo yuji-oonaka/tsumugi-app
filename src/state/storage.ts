@@ -3,8 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 /** edit: 人物や関係の編集 / replace: 別の家系図への置き換え（専用の控えを残す） */
 export type SaveKind = "edit" | "replace";
 
-/** json: 家系図データ / html: 閲覧専用の家系図 */
-export type ExportKind = "json" | "html";
+/** json: 家系図データ / html: 閲覧専用の家系図 / csv: 人物の一覧 */
+export type ExportKind = "json" | "html" | "csv";
 
 /** 保存先。ファイルがないときの読込結果は null */
 export interface Storage {
