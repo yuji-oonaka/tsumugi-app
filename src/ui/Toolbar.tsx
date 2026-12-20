@@ -25,6 +25,7 @@ interface ToolbarProps {
   onAddPerson: () => void;
   onUndo: () => void;
   onToggleList: () => void;
+  onShowLicenses: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
@@ -52,6 +53,9 @@ export function Toolbar(props: ToolbarProps) {
       </button>
 
       <div className="lock-controls">
+        <button type="button" className="link" onClick={props.onShowLicenses}>
+          ライセンス
+        </button>
         {locked ? (
           <>
             <span className="lock-state">閲覧のみ</span>

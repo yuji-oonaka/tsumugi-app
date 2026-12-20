@@ -44,6 +44,13 @@ describe("createViewerHtml", () => {
     expect(html).toContain("非公開");
   });
 
+  it("使用しているソフトウェアのライセンス文を入れる", () => {
+    const html = createViewerHtml(build(), assets);
+    expect(html).toContain("react-dom");
+    expect(html).toContain("Permission is hereby granted, free of charge");
+    expect(html).toMatch(/Copyright \(c\) Meta Platforms/);
+  });
+
   it("写真は、ファイルの中に1回だけ入れる", () => {
     const html = createViewerHtml(build(), assets);
     expect(html.split(PHOTO)).toHaveLength(2);

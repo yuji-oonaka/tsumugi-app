@@ -87,6 +87,14 @@ html {
   text-size-adjust: 100%;
 }
 
+.static-licenses {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 20px 32px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
 /* 拡大・縮小（ZoomFrame.tsx） */
 
 .zoom-frame {
@@ -146,6 +154,19 @@ html {
 
 /* スマホでは、詳細を下から出す */
 @media (max-width: 760px) {
+  /* 「ライセンス」を題名の右に置き、図の高さを減らさない */
+  .app .toolbar h1 {
+    order: -2;
+  }
+
+  .app .toolbar > .link {
+    order: -1;
+  }
+
+  .app .view-controls {
+    flex-basis: 100%;
+  }
+
   .drawer {
     inset: auto 0 0;
     gap: 12px;

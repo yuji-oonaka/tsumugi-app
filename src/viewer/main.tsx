@@ -21,7 +21,13 @@ for (const person of family.people) {
   person.photoData = photos.get(person.id) ?? "";
 }
 
+const licenses = document.getElementById("licenses")!.textContent!;
+
 const isNarrow = window.matchMedia("(max-width: 760px)").matches;
 createRoot(root).render(
-  <ViewerApp family={family} initialMode={isNarrow ? "focus" : "all"} />,
+  <ViewerApp
+    family={family}
+    licenses={licenses}
+    initialMode={isNarrow ? "focus" : "all"}
+  />,
 );

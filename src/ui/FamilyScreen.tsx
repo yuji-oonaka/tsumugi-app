@@ -50,6 +50,7 @@ interface FamilyScreenProps {
   /** 今の中心の人を渡す */
   onExportHtml: (topId: string) => void;
   onUndo: () => void;
+  onShowLicenses: () => void;
   onApply: ApplyChange;
 }
 
@@ -148,6 +149,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onExportHtml={() => props.onExportHtml(topId)}
         onAddPerson={() => setEditing({ person: createPerson(), isNew: true })}
         onUndo={props.onUndo}
+        onShowLicenses={props.onShowLicenses}
         onToggleList={() =>
           tab === "list" ? closePanel() : setOpenTab("list")
         }

@@ -720,6 +720,19 @@ dialog.wide {
   width: min(680px, calc(100vw - 32px));
 }
 
+.license-text {
+  max-height: 60vh;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  font-family: inherit;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+  border-radius: 6px;
+}
+
 .bulk {
   display: flex;
   flex-wrap: wrap;

@@ -3,6 +3,7 @@ import { getKinships } from "../domain/kinship";
 import type { PublicFamily } from "../domain/publicFamily";
 import { getRelatives } from "../domain/relatives";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
+import licenses from "../licenses/viewer.txt?raw";
 import { displayName } from "../ui/displayName";
 import { PERSON_FIELDS } from "../ui/personFields";
 import { hasPhoto } from "../ui/Portrait";
@@ -114,6 +115,13 @@ export function StaticFamily({ family }: { family: PublicFamily }) {
           );
         })}
       </section>
+      <details className="static-licenses">
+        <summary>ライセンス</summary>
+        {/* 画面を置き換えるときも、main.tsx がここから読み取る */}
+        <pre id="licenses" className="license-text">
+          {licenses}
+        </pre>
+      </details>
     </div>
   );
 }

@@ -17,8 +17,13 @@ import { ExportDialog } from "./ExportDialog";
 import { ExportHtmlDialog } from "./ExportHtmlDialog";
 import { FamilyScreen } from "./FamilyScreen";
 import { ImportDialog } from "./ImportDialog";
+import { LicenseDialog } from "./LicenseDialog";
 import { ChangePasswordDialog, UnlockDialog } from "./LockDialogs";
 import { NewFamilyDialog } from "./NewFamilyDialog";
+
+/** 使うときだけ読み込み、起動を遅くしない */
+const loadLicenses = () =>
+  import("../licenses/app.txt?raw").then((module) => module.default);
 
 interface FamilyAppProps {
   initial: Extract<StartupResult, { status: "ready" }>;
@@ -26,7 +31,7 @@ interface FamilyAppProps {
 }
 
 type DialogName =
-  "unlock" | "changePassword" | "new" | "import" | "json" | "csv";
+  "unlock" | "changePassword" | "new" | "import" | "json" | "csv" | "licenses";
 
 export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const [store] = useState(() => createFamilyStore(initial.data, storage));
@@ -105,6 +110,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onExport={setDialog}
         onExportHtml={setHtmlTopId}
         onUndo={undo}
+        onShowLicenses={() => setDialog("licenses")}
         onApply={(label, change) => store.apply(label, change)}
       />
       {dialog === "unlock" && (
@@ -146,6 +152,9 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
           onExport={exportHtml}
           onClose={() => setHtmlTopId(null)}
         />
+      )}
+      {dialog === "licenses" && (
+        <LicenseDialog load={loadLicenses} onClose={closeDialog} />
       )}
       {dialog === "new" && (
         <NewFamilyDialog

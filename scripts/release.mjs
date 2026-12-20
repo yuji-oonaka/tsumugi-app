@@ -6,12 +6,22 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findOutdatedNotices } from "./licenses.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const home = homedir();
 const targetDir = resolve(
   process.env.CARGO_TARGET_DIR ?? join(root, "src-tauri", "target"),
 );
+
+// 部品を更新したのに、ライセンス表示が古いまま配布しないようにする
+const outdated = findOutdatedNotices();
+if (outdated.length > 0) {
+  console.error(
+    "ライセンス表示が古くなっています。npm run licenses で作り直し、差分を確認してください。",
+  );
+  process.exit(1);
+}
 
 // 後に書いたものが優先されるため、広い範囲から順に並べる
 const remaps = [
