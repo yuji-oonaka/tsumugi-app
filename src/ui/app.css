@@ -1,0 +1,466 @@
+:root {
+  --paper: #eef1f0;
+  --surface: #ffffff;
+  --ink: #1f2a30;
+  --ink-soft: #56646b;
+  --rule: #cdd5d6;
+  --indigo: #27477a;
+  --indigo-pale: #e1e8f2;
+  --madder: #ad3b46;
+  --moss: #5a7350;
+
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  min-height: 34px;
+  padding: 3px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:not(:disabled):hover {
+  border-color: var(--indigo);
+}
+
+button:disabled {
+  color: var(--ink-soft);
+  background: transparent;
+  border-style: dashed;
+}
+
+button.primary {
+  color: #fff;
+  background: var(--indigo);
+  border-color: var(--indigo);
+}
+
+button.primary:hover {
+  background: #1d3760;
+}
+
+:focus-visible {
+  outline: 3px solid #7f9fd0;
+  outline-offset: 2px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ツールバー */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.toolbar h1 {
+  color: var(--indigo);
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.sample-note,
+.lock-state,
+.edit-bar span,
+.drawer-edit span,
+.hint {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.view-controls,
+.lock-controls,
+.edit-bar,
+.top-select {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.view-controls {
+  gap: 16px;
+}
+
+.lock-controls {
+  margin-left: auto;
+}
+
+.lock-state.unlocked {
+  color: var(--madder);
+  font-weight: 700;
+}
+
+.segmented {
+  display: flex;
+}
+
+.segmented button {
+  border-radius: 0;
+}
+
+.segmented button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.segmented button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.segmented button + button {
+  margin-left: -1px;
+}
+
+.segmented button[aria-pressed="true"] {
+  z-index: 1;
+  color: var(--indigo);
+  font-weight: 700;
+  background: var(--indigo-pale);
+  border-color: var(--indigo);
+}
+
+.edit-bar {
+  flex-basis: 100%;
+}
+
+/* 家系図 */
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tree-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tree-scroll {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+}
+
+/* 余白があれば中央に置き、あふれたら左上からスクロールする */
+.tree {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+
+.tree svg {
+  position: absolute;
+  inset: 0;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+}
+
+.line.parent_child {
+  stroke: var(--ink);
+}
+
+.line.adopt {
+  stroke: var(--indigo);
+  stroke-dasharray: 8 5;
+}
+
+.line.spouse {
+  stroke: var(--madder);
+  stroke-dasharray: 8 5;
+}
+
+.line.sibling {
+  stroke: var(--moss);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 7;
+}
+
+.card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px 6px;
+  line-height: 1.4;
+}
+
+.card.top {
+  border: 2px solid var(--indigo);
+}
+
+.card[aria-pressed="true"] {
+  background: var(--indigo-pale);
+  border-color: var(--indigo);
+}
+
+.top-mark {
+  position: absolute;
+  top: -11px;
+  padding: 0 8px;
+  color: #fff;
+  font-size: 12px;
+  background: var(--indigo);
+  border-radius: 4px;
+}
+
+.portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  color: var(--indigo);
+  font-size: 30px;
+  object-fit: cover;
+  background: var(--indigo-pale);
+  border-radius: 50%;
+}
+
+.card[aria-pressed="true"] .portrait {
+  background: var(--surface);
+}
+
+.card-name,
+.card-role {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-name {
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.card-role {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.empty {
+  margin: auto;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 8px 20px;
+  font-size: 13px;
+  border-top: 1px solid var(--rule);
+}
+
+.legend span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.legend .count {
+  margin-left: auto;
+  color: var(--ink-soft);
+}
+
+/* 詳細ドロワー */
+
+.drawer {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--rule);
+}
+
+.drawer-close {
+  align-self: flex-end;
+}
+
+.drawer-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.drawer-head p {
+  color: var(--ink-soft);
+}
+
+.drawer h2 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.drawer h3 {
+  font-size: 14px;
+}
+
+.drawer dl > div {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.drawer dt {
+  flex: none;
+  width: 84px;
+  color: var(--ink-soft);
+}
+
+.drawer dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.drawer dd.blank {
+  color: var(--ink-soft);
+}
+
+.drawer ul {
+  list-style: none;
+}
+
+.link {
+  min-height: 30px;
+  padding: 2px 0;
+  color: var(--indigo);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+
+.adopted {
+  margin-left: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.drawer-edit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 幅が狭いときは、家系図に重ねて表示する */
+@media (max-width: 760px) {
+  .drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(320px, 100%);
+    box-shadow: 0 0 24px rgb(31 42 48 / 25%);
+  }
+}
+
+/* ダイアログ */
+
+dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  color: inherit;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgb(31 42 48 / 30%);
+}
+
+dialog::backdrop {
+  background: rgb(31 42 48 / 45%);
+}
+
+dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+dialog h2 {
+  font-size: 19px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field input {
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid #8a979c;
+  border-radius: 6px;
+}
+
+.error {
+  color: var(--madder);
+}
+
+.error:empty {
+  display: none;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.issues {
+  padding: 32px;
+}
