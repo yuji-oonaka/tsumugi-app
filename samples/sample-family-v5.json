@@ -3,6 +3,9 @@
     {
       "id": "p1",
       "name": "架空 一郎",
+      "familyName": "架空",
+      "givenName": "一郎",
+      "maidenName": "",
       "role": "祖父",
       "gender": "男性",
       "birth": "1932-04-10",
@@ -15,6 +18,9 @@
     {
       "id": "p2",
       "name": "架空 花",
+      "familyName": "架空",
+      "givenName": "花",
+      "maidenName": "試作",
       "role": "祖母",
       "gender": "女性",
       "birth": "1935-09-02",
@@ -27,6 +33,9 @@
     {
       "id": "p3",
       "name": "架空 次郎",
+      "familyName": "架空",
+      "givenName": "次郎",
+      "maidenName": "",
       "role": "大叔父",
       "gender": "男性",
       "birth": "1938-01-25",
@@ -39,6 +48,9 @@
     {
       "id": "p4",
       "name": "架空 健",
+      "familyName": "架空",
+      "givenName": "健",
+      "maidenName": "",
       "role": "父",
       "gender": "男性",
       "birth": "1960-06-15",
@@ -51,6 +63,9 @@
     {
       "id": "p5",
       "name": "架空 優子",
+      "familyName": "架空",
+      "givenName": "優子",
+      "maidenName": "仮野",
       "role": "母",
       "gender": "女性",
       "birth": "1962-11-03",
@@ -63,6 +78,9 @@
     {
       "id": "p6",
       "name": "見本 恵",
+      "familyName": "見本",
+      "givenName": "恵",
+      "maidenName": "架空",
       "role": "叔母",
       "gender": "女性",
       "birth": "1964-02-20",
@@ -75,6 +93,9 @@
     {
       "id": "p7",
       "name": "架空 空",
+      "familyName": "架空",
+      "givenName": "空",
+      "maidenName": "",
       "role": "本人",
       "gender": "その他",
       "birth": "1990-07-07",
@@ -87,6 +108,9 @@
     {
       "id": "p8",
       "name": "架空 海",
+      "familyName": "架空",
+      "givenName": "海",
+      "maidenName": "",
       "role": "妹",
       "gender": "女性",
       "birth": "1993-03-12",
@@ -99,6 +123,9 @@
     {
       "id": "p9",
       "name": "架空 陸",
+      "familyName": "架空",
+      "givenName": "陸",
+      "maidenName": "",
       "role": "弟（養子）",
       "gender": "男性",
       "birth": "1996-10-30",

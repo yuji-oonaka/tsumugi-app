@@ -108,14 +108,14 @@ export function FamilyScreen(props: FamilyScreenProps) {
 
   const savePerson = async (person: Person | null) => {
     if (person && editing?.isNew) {
-      await props.onApply(`「${person.name}」の追加`, (current) =>
+      await props.onApply(`「${displayName(person)}」の追加`, (current) =>
         addPerson(current, person),
       );
       select(person.id);
       // 関係のない人は「全体」にしか表示されない
       if (mode !== "all") changeView({ mode: "all" });
     } else if (person) {
-      await props.onApply(`「${person.name}」の編集`, (current) =>
+      await props.onApply(`「${displayName(person)}」の編集`, (current) =>
         updatePerson(current, person),
       );
     }

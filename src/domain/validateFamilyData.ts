@@ -26,13 +26,15 @@ export interface ValidationIssue {
 }
 
 export type ValidationResult =
-  | { ok: true; data: FamilyData }
-  | { ok: false; issues: ValidationIssue[] };
+  { ok: true; data: FamilyData } | { ok: false; issues: ValidationIssue[] };
 
 type JsonObject = Record<string, unknown>;
 
 const PERSON_TEXT_FIELDS = [
   "name",
+  "familyName",
+  "givenName",
+  "maidenName",
   "role",
   "birth",
   "era",

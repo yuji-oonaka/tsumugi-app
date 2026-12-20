@@ -2,6 +2,7 @@ import { useState } from "react";
 import { collectLine } from "../domain/parentGraph";
 import {
   buildPublicFamily,
+  findGuessableMaidenNames,
   findHiddenNames,
   PUBLIC_FIELDS,
   type PersonChoice,
@@ -124,6 +125,7 @@ export function ExportHtmlDialog({
       publish,
       buildPublicFamily(data, publish),
     );
+    const guessable = findGuessableMaidenNames(data, publish);
     return (
       <Modal title="書き出す前の確認" wide onClose={onClose} onSubmit={submit}>
         <dl className="export-summary">
@@ -157,7 +159,9 @@ export function ExportHtmlDialog({
         </dl>
         {mentions.length > 0 && (
           <div className="caution" role="alert">
-            <p>含めない人や伏せた人の名前が、次の場所に書かれています。</p>
+            <p>
+              含めない人や伏せた人の名前、または含めない旧姓が、次の場所に書かれています。
+            </p>
             <ul>
               {mentions.map(({ name, place }) => (
                 <li key={`${name}-${place}`}>
@@ -166,6 +170,12 @@ export function ExportHtmlDialog({
               ))}
             </ul>
           </div>
+        )}
+        {guessable.length > 0 && (
+          <p className="caution" role="alert">
+            {guessable.map((p) => `「${displayName(p)}」`).join("")}
+            の旧姓は入れませんが、名前を含める親や兄弟姉妹の姓から推測できます。
+          </p>
         )}
         <p className="caution">
           ファイルを受け取った人は、誰でも中身を見られます。パスワードで守ることはできないので、渡す相手を選んでください。OneDriveなどの同期フォルダに保存すると、クラウドにもコピーされます。

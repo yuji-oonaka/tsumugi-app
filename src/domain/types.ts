@@ -5,7 +5,12 @@ export type Gender = (typeof GENDERS)[number];
 
 export interface Person {
   id: string;
+  /** 画面に出す名前。姓か名があれば「姓 名」。分けていない人や、以前のファイルの名前はそのまま残す */
   name: string;
+  familyName: string;
+  givenName: string;
+  /** 旧姓。詳細だけに表示する */
+  maidenName: string;
   /** 表示上の続柄・立場（任意の補足ラベル） */
   role: string;
   gender: Gender;

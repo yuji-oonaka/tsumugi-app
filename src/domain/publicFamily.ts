@@ -1,3 +1,5 @@
+import { namePartsOf, withoutSpaces } from "./personName";
+import { getRelatives } from "./relatives";
 import type { FamilyData, Person, Relation } from "./types";
 
 /** include: 含める / mask: 名前を伏せてつながりだけ残す / exclude: 含めない */
@@ -6,6 +8,7 @@ export type Visibility = (typeof VISIBILITIES)[number];
 
 /** 含めるかどうかを選べる項目。名前は常に含める */
 export const PUBLIC_FIELDS = [
+  "maidenName",
   "role",
   "gender",
   "birth",
@@ -67,6 +70,10 @@ export function buildPublicFamily(
     people.push({
       id,
       name: masked ? MASKED_NAME : person.name,
+      // 画面に出す名前だけで足りるため、分けた姓と名は入れない
+      familyName: "",
+      givenName: "",
+      maidenName: pick("maidenName"),
       role: pick("role"),
       gender: !masked && fields.includes("gender") ? person.gender : "",
       birth: pick("birth"),
@@ -110,17 +117,16 @@ export function buildPublicFamily(
 }
 
 export interface NameMention {
-  /** 含めない、または伏せた人の名前 */
+  /** 含めない、または伏せた人の名前か、含めない旧姓 */
   name: string;
   /** その名前が出てくる場所 */
   place: string;
 }
 
-const withoutSpaces = (text: string) => text.replace(/\s/g, "");
-
 /**
- * 含めない人や伏せた人の名前が、公開する文章に書かれていないかを調べる。
- * 姓名がそろって書かれている場合だけ見つけられる（空白の有無は問わない）。
+ * 含めない人や伏せた人の名前と、含めない旧姓が、公開する文章に書かれていないかを調べる。
+ * 名前は姓名（旧姓と名を含む）がそろっている場合だけ見つけられる。空白の有無は問わない。
+ * 旧姓だけの書き方は、ほかの家の姓と区別できないため、本人の詳細の中でだけ探す。
  */
 export function findHiddenNames(
   data: FamilyData,
@@ -131,31 +137,99 @@ export function findHiddenNames(
     publish.people.filter((c) => c.visibility === "include").map((c) => c.id),
   );
   const shownNames = new Set(family.people.map((p) => withoutSpaces(p.name)));
+  const hidesMaidenName = !publish.fields.includes("maidenName");
+  /** 旧姓と名をつなげた、以前の名前 */
+  const formerNames = (p: Person) => {
+    const givenName = namePartsOf(p)?.givenName;
+    return p.maidenName.trim() && givenName
+      ? [`${p.maidenName.trim()} ${givenName}`]
+      : [];
+  };
   const hiddenNames = data.people
-    .filter((p) => !included.has(p.id))
-    .map((p) => p.name)
+    .flatMap((p) =>
+      included.has(p.id)
+        ? hidesMaidenName
+          ? formerNames(p)
+          : []
+        : [p.name, ...formerNames(p)],
+    )
     .filter((name) => {
       const compact = withoutSpaces(name);
       // 1文字の名前はほかの語と区別できない。同姓同名が公開されていれば問題ない
       return compact.length > 1 && !shownNames.has(compact);
     });
+  // 公開するデータの人物は、元のデータから含めない人を除いた順に並んでいる
+  const excluded = new Set(
+    publish.people.filter((c) => c.visibility === "exclude").map((c) => c.id),
+  );
+  const chosen = new Set(publish.people.map((c) => c.id));
+  const originals = data.people.filter(
+    (p) => chosen.has(p.id) && !excluded.has(p.id),
+  );
+  /** 本人の詳細の中でだけ探す旧姓 */
+  const ownMaidenNames = (index: number) => {
+    const { id, maidenName } = originals[index];
+    const name = maidenName.trim();
+    return hidesMaidenName && included.has(id) && name.length > 1 ? [name] : [];
+  };
 
   const nameOf = new Map(family.people.map((p) => [p.id, p.name]));
   const texts = [
-    ...family.people.map((p) => ({
+    ...family.people.map((p, index) => ({
+      names: [...hiddenNames, ...ownMaidenNames(index)],
       place: `「${p.name}」の詳細`,
       text: [p.role, p.birth, p.era, p.job, p.trait, p.photoNote].join("\n"),
     })),
     ...family.relations.map((r) => ({
+      names: hiddenNames,
       place: `「${nameOf.get(r.fromId)}」と「${nameOf.get(r.toId)}」の関係のメモ`,
       text: r.note,
     })),
   ];
-  return texts.flatMap(({ place, text }) => {
+  return texts.flatMap(({ names, place, text }) => {
     const compact = withoutSpaces(text);
-    return hiddenNames
-      .filter((name) => compact.includes(withoutSpaces(name)))
+    const found = names.filter((name) => compact.includes(withoutSpaces(name)));
+    // 「見本 恵」が見つかれば、その一部の「見本」は繰り返さない
+    return found
+      .filter(
+        (name) =>
+          !found.some(
+            (other) =>
+              other !== name &&
+              withoutSpaces(other).includes(withoutSpaces(name)),
+          ),
+      )
       .map((name) => ({ name, place }));
+  });
+}
+
+/**
+ * 旧姓を含めない設定でも、名前を含める親や兄弟姉妹の姓から旧姓がわかる人を返す。
+ */
+export function findGuessableMaidenNames(
+  data: FamilyData,
+  { people: choices, fields }: PublishSettings,
+): Person[] {
+  if (fields.includes("maidenName")) return [];
+  const visibility = new Map(choices.map((c) => [c.id, c.visibility]));
+  const isPublished = (id: string) =>
+    (visibility.get(id) ?? "exclude") !== "exclude";
+  const relations = data.relations.filter(
+    (r) => isPublished(r.fromId) && isPublished(r.toId),
+  );
+  const personById = new Map(data.people.map((p) => [p.id, p]));
+  return data.people.filter((person) => {
+    const maidenName = withoutSpaces(person.maidenName);
+    if (!maidenName || visibility.get(person.id) !== "include") return false;
+    const { parents, siblings } = getRelatives(relations, person.id);
+    return [...parents.map((p) => p.id), ...siblings].some((id) => {
+      const relative = personById.get(id);
+      return (
+        relative !== undefined &&
+        visibility.get(id) === "include" &&
+        withoutSpaces(namePartsOf(relative)?.familyName ?? "") === maidenName
+      );
+    });
   });
 }
 

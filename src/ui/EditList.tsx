@@ -43,7 +43,7 @@ export function EditList({
   const nameOf = (id: string) => names.get(id) ?? displayName(undefined);
 
   const people = data.people.filter((p) =>
-    matchesQuery([displayName(p)], query),
+    matchesQuery([displayName(p), p.maidenName], query),
   );
   const relations = data.relations.filter((r) =>
     matchesQuery([nameOf(r.fromId), nameOf(r.toId), r.note], query),
@@ -80,7 +80,7 @@ export function EditList({
         </button>
       </div>
       <label className="field">
-        {kind === "people" ? "名前で探す" : "名前かメモで探す"}
+        {kind === "people" ? "名前か旧姓で探す" : "名前かメモで探す"}
         <input
           type="search"
           value={query}
@@ -103,6 +103,9 @@ export function EditList({
                   {[
                     kinships.get(person.id)?.label,
                     !visibleIds.has(person.id) && "表示範囲外",
+                    // 名前だけでは一致しないときは、見つかった理由を示す
+                    !matchesQuery([displayName(person)], query) &&
+                      `旧姓 ${person.maidenName}`,
                   ]
                     .filter(Boolean)
                     .join("・")}

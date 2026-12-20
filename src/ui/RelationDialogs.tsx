@@ -8,6 +8,7 @@ import {
   updateRelationNote,
   type RelativeRole,
 } from "../domain/editRelations";
+import { composeName } from "../domain/personName";
 import { getRelatives } from "../domain/relatives";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
@@ -91,7 +92,8 @@ export function AddRelationDialog({
     others.length > 0 ? "existing" : "new",
   );
   const [otherId, setOtherId] = useState("");
-  const [newName, setNewName] = useState("");
+  const [newParts, setNewParts] = useState({ familyName: "", givenName: "" });
+  const newName = composeName(newParts);
   /** 子を追加するとき、もう1人の親にする配偶者。空なら登録しない */
   const [chosenSpouseId, setChosenSpouseId] = useState("");
   const [note, setNote] = useState("");
@@ -119,7 +121,7 @@ export function AddRelationDialog({
         }))
       : [];
   const ready = isNew
-    ? newName.trim() !== ""
+    ? newName !== ""
     : checks.length > 0 && checks.every((c) => c.result.status !== "blocked");
   const hasWarning = checks.some((c) => c.result.status === "warning");
   /** 2人分を調べたときだけ、どちらの話かを示す */
@@ -128,7 +130,12 @@ export function AddRelationDialog({
   const submit = () => {
     if (!ready) return;
     const created = isNew
-      ? { ...createPerson(), name: newName.trim() }
+      ? {
+          ...createPerson(),
+          name: newName,
+          familyName: newParts.familyName.trim(),
+          givenName: newParts.givenName.trim(),
+        }
       : undefined;
     const other = created ?? others.find((p) => p.id === otherId)!;
     const relations = subjects.map((subject) => ({
@@ -188,14 +195,29 @@ export function AddRelationDialog({
         />
       )}
       {isNew ? (
-        <label className="field">
-          新しい人の名前
-          <input
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
+        <fieldset className="name-pair">
+          <legend>新しい人の名前（姓か名だけでも可）</legend>
+          <label className="field">
+            姓
+            <input
+              value={newParts.familyName}
+              onChange={(e) =>
+                setNewParts({ ...newParts, familyName: e.target.value })
+              }
+              autoComplete="off"
+            />
+          </label>
+          <label className="field">
+            名
+            <input
+              value={newParts.givenName}
+              onChange={(e) =>
+                setNewParts({ ...newParts, givenName: e.target.value })
+              }
+              autoComplete="off"
+            />
+          </label>
+        </fieldset>
       ) : (
         <label className="field">
           登録済みの人から選ぶ

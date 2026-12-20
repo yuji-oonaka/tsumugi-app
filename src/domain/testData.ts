@@ -6,6 +6,9 @@ export function person(id: string): Person {
   return {
     id,
     name: `人物${id}`,
+    familyName: "",
+    givenName: "",
+    maidenName: "",
     role: "",
     gender: "",
     birth: "",

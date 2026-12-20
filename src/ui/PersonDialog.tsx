@@ -1,6 +1,13 @@
 import { useRef, useState } from "react";
 import { suggestBirthOrderRole } from "../domain/birthOrderRole";
 import {
+  changeNameParts,
+  composeName,
+  hasNameMismatch,
+  isUnsplit,
+  splitName,
+} from "../domain/personName";
+import {
   GENDERS,
   type FamilyData,
   type Gender,
@@ -12,7 +19,10 @@ import { Modal } from "./Modal";
 import { PhotoCropDialog } from "./PhotoCropDialog";
 import { PhotoField } from "./PhotoField";
 
-type TextField = Exclude<keyof Person, "id" | "gender" | "photoData">;
+type TextField = Exclude<
+  keyof Person,
+  "id" | "name" | "familyName" | "givenName" | "gender" | "photoData"
+>;
 
 const SHORT_FIELDS: { key: TextField; label: string; hint?: string }[] = [
   { key: "birth", label: "生年月日", hint: "例: 1960-06-15、昭和35年ごろ" },
@@ -58,9 +68,16 @@ export function PersonDialog({
     (key) => person[key] !== initial[key],
   );
   const suggestion = suggestBirthOrderRole(data, person);
+  const mismatched = hasNameMismatch(person);
+  /** 分けて入力されていない名前か、食い違っている名前を、姓と名に分けた候補 */
+  const split = mismatched || isUnsplit(person) ? splitName(person.name) : null;
 
   const change = (patch: Partial<Person>) => {
     setPerson({ ...person, ...patch });
+    setError(null);
+  };
+  const changeName = (patch: Partial<Person>) => {
+    setPerson(changeNameParts(person, patch, initial));
     setError(null);
   };
   const finishCropping = () => {
@@ -76,13 +93,23 @@ export function PersonDialog({
     if (saving) return;
     const name = person.name.trim();
     if (!name) {
-      setError("名前を入力してください。");
+      setError("姓か名を入力してください。");
       nameInput.current?.focus();
       return;
     }
     setSaving(true);
     try {
-      await onSave(dirty ? { ...person, name } : null);
+      await onSave(
+        dirty
+          ? {
+              ...person,
+              name,
+              familyName: person.familyName.trim(),
+              givenName: person.givenName.trim(),
+              maidenName: person.maidenName.trim(),
+            }
+          : null,
+      );
     } catch (reason) {
       setError(
         `保存できませんでした。入力内容はそのまま残っています。${reason}`,
@@ -100,21 +127,67 @@ export function PersonDialog({
         onSubmit={submit}
       >
         <div className="person-fields">
-          <label className="field full">
-            名前（必須）
+          <label className="field">
+            姓
             <input
               ref={nameInput}
-              value={person.name}
-              onChange={(e) => change({ name: e.target.value })}
+              value={person.familyName}
+              onChange={(e) => changeName({ familyName: e.target.value })}
               autoComplete="off"
               autoFocus
             />
           </label>
-          <PhotoField
-            person={person}
-            onOpen={setCropping}
-            onRemove={() => change({ photoData: "" })}
-          />
+          <label className="field">
+            名
+            <input
+              value={person.givenName}
+              onChange={(e) => changeName({ givenName: e.target.value })}
+              autoComplete="off"
+            />
+          </label>
+          {person.name && (mismatched || isUnsplit(person)) ? (
+            <div className="name-notice full">
+              <p>
+                {mismatched
+                  ? `画面に出ている名前「${person.name}」が、姓・名と違っています。`
+                  : `今の名前「${person.name}」は、姓と名に分かれていません。このままでも保存できます。`}
+              </p>
+              {split && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeName(split);
+                    nameInput.current?.focus();
+                  }}
+                >
+                  姓「{split.familyName}」・名「{split.givenName}」に分ける
+                </button>
+              )}
+              {mismatched && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeName({});
+                    nameInput.current?.focus();
+                  }}
+                >
+                  名前を「{composeName(person)}」にする
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="hint full">
+              姓か名のどちらかは必要です。旧姓は詳細だけに出ます。
+            </p>
+          )}
+          <label className="field">
+            旧姓
+            <input
+              value={person.maidenName}
+              onChange={(e) => change({ maidenName: e.target.value })}
+              autoComplete="off"
+            />
+          </label>
           <label className="field">
             性別
             <select
@@ -128,8 +201,16 @@ export function PersonDialog({
               ))}
             </select>
           </label>
+          <PhotoField
+            person={person}
+            onOpen={setCropping}
+            onRemove={() => change({ photoData: "" })}
+          />
           {SHORT_FIELDS.map(({ key, label, hint }) => (
-            <label key={key} className="field">
+            <label
+              key={key}
+              className={key === "role" ? "field full" : "field"}
+            >
               {label}
               <input
                 ref={key === "role" ? roleInput : undefined}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPublicFamily,
+  findGuessableMaidenNames,
   findHiddenNames,
   parsePublishSettings,
   PUBLIC_FIELDS,
@@ -15,6 +16,9 @@ import { validateFamilyData } from "./validateFamilyData";
 const marked = (id: string): Person => ({
   id,
   name: `${id}-name`,
+  familyName: `${id}-familyName`,
+  givenName: `${id}-givenName`,
+  maidenName: `${id}-maidenName`,
   role: `${id}-role`,
   gender: "その他",
   birth: `${id}-birth`,
@@ -55,7 +59,9 @@ describe("buildPublicFamily", () => {
       buildPublicFamily(data, publish({ grand: "include" })),
     );
     expect(text).toContain("grand-name");
-    expect(text).not.toMatch(/-role|-birth|-era|-job|-trait|-photo|その他/);
+    expect(text).not.toMatch(
+      /-familyName|-givenName|-maidenName|-role|-birth|-era|-job|-trait|-photo|その他/,
+    );
   });
 
   it.each(PUBLIC_FIELDS)("選んだ項目だけを含める（%s）", (field) => {
@@ -156,6 +162,102 @@ describe("findHiddenNames", () => {
   it("その項目を含めないか、本人を含めるなら知らせない", () => {
     expect(find("exclude", [])).toEqual([]);
     expect(find("include", ["trait"])).toEqual([]);
+  });
+
+  describe("旧姓", () => {
+    const bride = {
+      ...marked("a"),
+      name: "架空 花",
+      familyName: "架空",
+      givenName: "花",
+      maidenName: "試作",
+    };
+    const other = { ...marked("b"), name: "試作 次郎", trait: "" };
+    const find = (
+      visibility: Visibility,
+      texts: [own: string, other: string],
+      fields: PublishSettings["fields"] = ["trait"],
+    ) => {
+      const data = {
+        people: [
+          { ...bride, trait: texts[0] },
+          { ...other, trait: texts[1] },
+        ],
+        relations: [],
+      };
+      const settings = publish({ a: visibility, b: "include" }, { fields });
+      return findHiddenNames(
+        data,
+        settings,
+        buildPublicFamily(data, settings),
+      ).map(({ name, place }) => [name, place]);
+    };
+
+    it("含めない旧姓は、本人の詳細では旧姓だけでも、ほかでは名とそろっていれば知らせる", () => {
+      expect(find("include", ["旧姓は試作", "試作花の弟。試作家の人"])).toEqual(
+        [
+          ["試作", "「架空 花」の詳細"],
+          ["試作 花", "「試作 次郎」の詳細"],
+        ],
+      );
+      expect(find("include", ["", "試作家の人"])).toEqual([]);
+      expect(find("include", ["もとは試作 花", ""])).toEqual([
+        ["試作 花", "「架空 花」の詳細"],
+      ]);
+    });
+
+    it("旧姓を含めるなら、本人のものは知らせない", () => {
+      const fields: PublishSettings["fields"] = ["trait", "maidenName"];
+      expect(find("include", ["旧姓は試作", "試作花の弟"], fields)).toEqual([]);
+    });
+
+    it("含めない人や伏せた人は、旧姓と名のつながりも知らせる", () => {
+      const found = [["試作 花", "「試作 次郎」の詳細"]];
+      const fields: PublishSettings["fields"] = ["trait", "maidenName"];
+      expect(find("exclude", ["", "試作花の弟"], fields)).toEqual(found);
+      expect(find("mask", ["", "試作花の弟"], fields)).toEqual(found);
+    });
+  });
+});
+
+describe("findGuessableMaidenNames", () => {
+  const named = (id: string, name: string, maidenName = ""): Person => ({
+    ...marked(id),
+    name,
+    familyName: "",
+    givenName: "",
+    maidenName,
+  });
+  const family: FamilyData = {
+    people: [
+      named("father", "試作 太郎"),
+      named("bride", "架空 花", "試作"),
+      named("brother", "試作 次郎"),
+    ],
+    relations: [
+      relation("r1", "parent_child", "father", "bride"),
+      relation("r2", "parent_child", "father", "brother"),
+    ],
+  };
+  const find = (
+    father: Visibility,
+    brother: Visibility,
+    fields: PublishSettings["fields"] = [],
+  ) =>
+    findGuessableMaidenNames(
+      family,
+      publish({ father, bride: "include", brother }, { fields }),
+    ).map((p) => p.id);
+
+  it("名前を含める親や兄弟姉妹の姓が旧姓と同じなら知らせる", () => {
+    expect(find("include", "exclude")).toEqual(["bride"]);
+    expect(find("mask", "include")).toEqual(["bride"]);
+  });
+
+  it("つながりがわからないか、名前を伏せるか、旧姓を含めるなら知らせない", () => {
+    expect(find("exclude", "include")).toEqual([]);
+    expect(find("mask", "mask")).toEqual([]);
+    expect(find("include", "include", ["maidenName"])).toEqual([]);
   });
 });
 

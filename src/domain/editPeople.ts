@@ -6,6 +6,9 @@ export function createPerson(): Person {
   return {
     id: crypto.randomUUID(),
     name: "",
+    familyName: "",
+    givenName: "",
+    maidenName: "",
     role: "",
     gender: "",
     birth: "",
