@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- 2人の親と子を、1本の糸でつないだ形 -->
+  <rect x="32" y="32" width="960" height="960" rx="212" fill="#27477a"/>
+  <path d="M310 340V470Q310 540 380 540H644Q714 540 714 470V340M512 540V690" fill="none" stroke="#f1d9a6" stroke-width="52" stroke-linecap="round"/>
+  <circle cx="310" cy="316" r="112" fill="#ffffff"/>
+  <circle cx="714" cy="316" r="112" fill="#ffffff"/>
+  <circle cx="512" cy="730" r="126" fill="#f1d9a6"/>
+</svg>
