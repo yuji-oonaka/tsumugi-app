@@ -437,6 +437,17 @@ button.danger:not(:disabled):hover {
   align-items: center;
 }
 
+/* 写真がある人は、大きく見せる */
+.drawer-head.photo {
+  flex-direction: column;
+  text-align: center;
+}
+
+.drawer-head.photo .portrait {
+  width: 160px;
+  height: 160px;
+}
+
 .drawer-head p {
   color: var(--ink-soft);
 }
@@ -588,6 +599,60 @@ dialog h2 {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.photo-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+
+.photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crop {
+  position: relative;
+  align-self: center;
+  width: 280px;
+  height: 280px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.crop canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.crop canvas:active {
+  cursor: grabbing;
+}
+
+/* 丸の外側を暗くする */
+.crop::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  border-radius: 50%;
+  box-shadow: 0 0 0 100px rgb(31 42 48 / 55%);
+}
+
+.crop:focus-within {
+  outline: 3px solid #7f9fd0;
+  outline-offset: 2px;
+}
+
+.field input[type="range"] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--indigo);
 }
 
 /* 入力欄が長くても、保存ボタンとエラーが常に見えるようにする */

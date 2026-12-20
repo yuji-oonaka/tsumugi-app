@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { GENDERS, type Gender, type Person } from "../domain/types";
+import { PhotoCropDialog } from "./PhotoCropDialog";
+import { PhotoField } from "./PhotoField";
 
 type TextField = Exclude<keyof Person, "id" | "gender" | "photoData">;
 
@@ -35,6 +37,7 @@ export function PersonForm({
   const [person, setPerson] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<ImageBitmap | null>(null);
   const nameInput = useRef<HTMLInputElement>(null);
 
   const change = (patch: Partial<Person>) => {
@@ -46,6 +49,10 @@ export function PersonForm({
         (key) => next[key] !== initial[key],
       ),
     );
+  };
+  const finishCropping = () => {
+    cropping?.close();
+    setCropping(null);
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,6 +87,11 @@ export function PersonForm({
             autoFocus
           />
         </label>
+        <PhotoField
+          person={person}
+          onOpen={setCropping}
+          onRemove={() => change({ photoData: "" })}
+        />
         <label className="field">
           性別
           <select
@@ -129,6 +141,16 @@ export function PersonForm({
           </div>
         </div>
       </form>
+      {cropping && (
+        <PhotoCropDialog
+          image={cropping}
+          onCrop={(photoData) => {
+            change({ photoData });
+            finishCropping();
+          }}
+          onClose={finishCropping}
+        />
+      )}
     </aside>
   );
 }

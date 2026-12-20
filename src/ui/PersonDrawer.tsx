@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
-import { Portrait } from "./Portrait";
+import { hasPhoto, Portrait } from "./Portrait";
 import { RelativeList } from "./RelativeList";
 
 const FIELDS: { key: keyof Person; label: string }[] = [
@@ -56,7 +56,7 @@ export function PersonDrawer({
       <button type="button" className="drawer-close" onClick={onClose}>
         閉じる
       </button>
-      <div className="drawer-head">
+      <div className={hasPhoto(person) ? "drawer-head photo" : "drawer-head"}>
         <Portrait person={person} />
         <div>
           <h2>{displayName(person)}</h2>
