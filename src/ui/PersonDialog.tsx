@@ -13,6 +13,7 @@ import {
   type Gender,
   type Person,
 } from "../domain/types";
+import { useUnsavedInput } from "../state/unsavedInput";
 import { displayName } from "./displayName";
 import { DiscardDialog } from "./EditDialogs";
 import { Modal } from "./Modal";
@@ -67,6 +68,7 @@ export function PersonDialog({
   const dirty = (Object.keys(person) as (keyof Person)[]).some(
     (key) => person[key] !== initial[key],
   );
+  useUnsavedInput(dirty || cropping !== null);
   const suggestion = suggestBirthOrderRole(data, person);
   const mismatched = hasNameMismatch(person);
   /** 分けて入力されていない名前か、食い違っている名前を、姓と名に分けた候補 */

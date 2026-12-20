@@ -1,3 +1,4 @@
+mod close_guard;
 mod storage;
 
 use tauri::{AppHandle, Config, Manager};
@@ -14,6 +15,9 @@ pub fn run() {
             show_main_window(app);
         }))
         .plugin(tauri_plugin_dialog::init())
+        .manage(close_guard::CloseGuard::default())
+        .on_window_event(close_guard::on_window_event)
+        .on_page_load(|webview, _| webview.state::<close_guard::CloseGuard>().reset())
         .invoke_handler(tauri::generate_handler![
             storage::storage_dir,
             storage::load_family,
@@ -21,6 +25,7 @@ pub fn run() {
             storage::export_file,
             storage::load_settings,
             storage::save_settings,
+            close_guard::set_unsaved,
         ])
         .run(context)
         .expect("error while running tauri application");

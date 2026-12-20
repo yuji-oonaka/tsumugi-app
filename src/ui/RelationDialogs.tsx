@@ -11,6 +11,7 @@ import {
 import { composeName } from "../domain/personName";
 import { getRelatives } from "../domain/relatives";
 import type { FamilyData, Person, Relation } from "../domain/types";
+import { useUnsavedInput } from "../state/unsavedInput";
 import { displayName } from "./displayName";
 import { Modal } from "./Modal";
 import { RELATION_TYPE_LABELS, RELATIVE_ROLE_LABELS } from "./relationLabels";
@@ -97,6 +98,7 @@ export function AddRelationDialog({
   /** 子を追加するとき、もう1人の親にする配偶者。空なら登録しない */
   const [chosenSpouseId, setChosenSpouseId] = useState("");
   const [note, setNote] = useState("");
+  useUnsavedInput(otherId !== "" || newName !== "" || note.trim() !== "");
   const { saving, error, run } = useSaving(onClose);
 
   const isNew = target === "new";
@@ -301,6 +303,7 @@ export function EditRelationDialog({
   onClose,
 }: EditRelationDialogProps) {
   const [note, setNote] = useState(relation.note);
+  useUnsavedInput(note.trim() !== relation.note);
   const { saving, error, run } = useSaving(onClose);
   const nameOf = (id: string) =>
     displayName(data.people.find((p) => p.id === id));
