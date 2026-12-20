@@ -10,6 +10,7 @@ import {
 import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
 import { RELATION_TYPE_LABELS } from "./relationLabels";
+import { ZoomFrame } from "./ZoomFrame";
 
 /** 本人の段の帯が、カードの上下にはみ出す高さ */
 const BAND_OUTSET = 20;
@@ -80,6 +81,8 @@ interface TreeViewProps {
   onSelect: (id: string) => void;
   /** カードに重ねて出す編集の操作。渡さなければ、見るだけの図になる */
   cardActions?: CardActions;
+  /** 拡大・縮小できるようにする */
+  zoomable?: boolean;
 }
 
 export function TreeView({
@@ -91,6 +94,7 @@ export function TreeView({
   selectedId,
   onSelect,
   cardActions,
+  zoomable = false,
 }: TreeViewProps) {
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
@@ -105,84 +109,93 @@ export function TreeView({
         (kind === "ancestor" ? y < topY : y > topY),
     );
 
-  return (
+  const content = (
+    <>
+      {topY !== undefined && (
+        <div
+          className="top-row"
+          style={{
+            top: topY - BAND_OUTSET,
+            height: CARD_HEIGHT + BAND_OUTSET * 2,
+          }}
+          aria-hidden="true"
+        />
+      )}
+      <svg width={width} height={height} aria-hidden="true">
+        {connectors.map(({ key, type, path }) => (
+          <path key={key} className={`line ${type}`} d={path} />
+        ))}
+      </svg>
+      {topY !== undefined && (
+        <div
+          className="row-marks"
+          style={{
+            top: topY - BAND_OUTSET,
+            height: CARD_HEIGHT + BAND_OUTSET * 2,
+          }}
+          aria-hidden="true"
+        >
+          <span>{hasKin("ancestor") && "↑ 先祖の側"}</span>
+          <span>{hasKin("descendant") && "↓ 子孫の側"}</span>
+        </div>
+      )}
+      {nodes.map(({ id, x, y }) => {
+        const person = personById.get(id)!;
+        const kinship = kinships.get(id);
+        return (
+          <div
+            key={id}
+            className="card-slot"
+            style={{
+              left: x,
+              top: y,
+              width: CARD_WIDTH,
+              height: CARD_HEIGHT,
+            }}
+          >
+            <button
+              ref={registerCard(id)}
+              type="button"
+              className={kinship ? `card ${kinship.kind}` : "card"}
+              title={displayName(person)}
+              aria-pressed={id === selectedId}
+              onClick={() => onSelect(id)}
+            >
+              {kinship && <span className="card-mark">{kinship.label}</span>}
+              <Portrait person={person} />
+              <span className="card-name">{displayName(person)}</span>
+            </button>
+            {cardActions && (
+              <div className="card-actions">
+                <button
+                  type="button"
+                  aria-label={`「${displayName(person)}」を編集`}
+                  onClick={() => cardActions.onEdit(id)}
+                >
+                  編集
+                </button>
+                <button
+                  type="button"
+                  aria-label={`「${displayName(person)}」の関係を追加`}
+                  onClick={() => cardActions.onAddRelation(id)}
+                >
+                  関係を追加
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+  return zoomable ? (
+    <ZoomFrame width={width} height={height}>
+      {content}
+    </ZoomFrame>
+  ) : (
     <main className="tree-scroll">
       <div className="tree" style={{ width, height }}>
-        {topY !== undefined && (
-          <div
-            className="top-row"
-            style={{
-              top: topY - BAND_OUTSET,
-              height: CARD_HEIGHT + BAND_OUTSET * 2,
-            }}
-            aria-hidden="true"
-          />
-        )}
-        <svg width={width} height={height} aria-hidden="true">
-          {connectors.map(({ key, type, path }) => (
-            <path key={key} className={`line ${type}`} d={path} />
-          ))}
-        </svg>
-        {topY !== undefined && (
-          <div
-            className="row-marks"
-            style={{
-              top: topY - BAND_OUTSET,
-              height: CARD_HEIGHT + BAND_OUTSET * 2,
-            }}
-            aria-hidden="true"
-          >
-            <span>{hasKin("ancestor") && "↑ 先祖の側"}</span>
-            <span>{hasKin("descendant") && "↓ 子孫の側"}</span>
-          </div>
-        )}
-        {nodes.map(({ id, x, y }) => {
-          const person = personById.get(id)!;
-          const kinship = kinships.get(id);
-          return (
-            <div
-              key={id}
-              className="card-slot"
-              style={{
-                left: x,
-                top: y,
-                width: CARD_WIDTH,
-                height: CARD_HEIGHT,
-              }}
-            >
-              <button
-                ref={registerCard(id)}
-                type="button"
-                className={kinship ? `card ${kinship.kind}` : "card"}
-                title={displayName(person)}
-                aria-pressed={id === selectedId}
-                onClick={() => onSelect(id)}
-              >
-                {kinship && <span className="card-mark">{kinship.label}</span>}
-                <Portrait person={person} />
-                <span className="card-name">{displayName(person)}</span>
-              </button>
-              {cardActions && (
-                <div className="card-actions">
-                  <button
-                    type="button"
-                    aria-label={`「${displayName(person)}」を編集`}
-                    onClick={() => cardActions.onEdit(id)}
-                  >
-                    編集
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`「${displayName(person)}」の関係を追加`}
-                    onClick={() => cardActions.onAddRelation(id)}
-                  >
-                    関係を追加
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {content}
       </div>
     </main>
   );

@@ -27,9 +27,6 @@
 }
 
 .static-list article {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
   margin-top: 14px;
   padding: 14px;
   background: var(--surface);
@@ -37,14 +34,39 @@
   border-radius: 6px;
 }
 
-.static-list article > div {
-  flex: 1;
-  min-width: 0;
+.static-person {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.static-person p {
+  color: var(--ink-soft);
 }
 
 .static-list dl > div {
   display: flex;
   gap: 12px;
+  padding: 3px 0;
+  border-top: 1px solid #e6eaea;
+}
+
+.static a {
+  color: var(--indigo);
+}
+
+/* 名前の途中で折り返さない。1行に入らない長い名前だけは折り返す */
+.static-names a,
+.static-names span {
+  display: inline-block;
+  max-width: 100%;
+  margin-right: 14px;
+}
+
+.static-index {
+  margin-top: 10px;
+  line-height: 2.1;
 }
 
 .static-list dt {
@@ -57,6 +79,170 @@
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+html {
+  /* iPhone を横にしたとき、文字だけが大きくならないようにする */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 拡大・縮小（ZoomFrame.tsx） */
+
+.zoom-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.zoomable {
+  /* 2本指の操作は、ページ全体ではなく家系図の拡大に使う */
+  touch-action: pan-x pan-y;
+}
+
+.tree-canvas {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+/* 縮尺を変えると、左端に留める位置の計算が合わなくなる */
+.scaled .row-marks span {
+  position: static;
+}
+
+.zoom-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 4px;
+}
+
+.zoom-controls button {
+  min-width: 40px;
+  box-shadow: 0 2px 6px rgb(31 42 48 / 18%);
+}
+
+.zoom-controls button:disabled {
+  background: var(--surface);
+}
+
+@media (pointer: coarse) {
+  button:not(.card, .link),
+  select {
+    min-height: 42px;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  /* 16px より小さいと、iPhone では選ぶたびにページが拡大される */
+  select {
+    font-size: 16px;
+  }
+}
+
+/* スマホでは、詳細を下から出す */
+@media (max-width: 760px) {
+  .drawer {
+    inset: auto 0 0;
+    gap: 12px;
+    width: 100%;
+    max-height: 50vh;
+    max-height: 50dvh;
+    padding-top: 0;
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+    border-radius: 14px 14px 0 0;
+    overscroll-behavior: contain;
+  }
+
+  .drawer.expanded {
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+  .drawer > * {
+    flex: none;
+  }
+
+  .drawer-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-items: center;
+    margin: 0 -20px;
+    padding: 6px 12px 6px 88px;
+    background: var(--surface);
+  }
+
+  .drawer-grip {
+    position: relative;
+    display: block;
+    flex: 1;
+    background: none;
+    border: 0;
+    touch-action: none;
+  }
+
+  .drawer-grip::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    content: "";
+    background: #9aa7ac;
+    border-radius: 3px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* 選んだ人のカードを、詳細に隠れない高さまで動かせるようにする */
+  .detail-open .tree-scroll {
+    scroll-padding-bottom: var(--sheet-overlap, 0);
+  }
+
+  .detail-open .tree {
+    margin-bottom: var(--sheet-overlap, 0);
+  }
+
+  .detail-open .card {
+    scroll-margin: 14px;
+  }
+
+  .static-list {
+    padding: 16px 12px 32px;
+  }
+
+  .static-list article {
+    padding: 12px;
+  }
+
+  .static-list .portrait {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* 横向きのスマホなど、高さが足りない画面では、図と項目を優先する */
+@media (max-width: 760px), (max-height: 500px) {
+  .drawer-head.photo {
+    flex-direction: row;
+    text-align: left;
+  }
+
+  .drawer-head.photo .portrait {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+@media (max-height: 500px) {
+  .app .legend {
+    display: none;
+  }
 }
 
 /* スマホでは、アドレスバーなどを除いた高さに合わせる */

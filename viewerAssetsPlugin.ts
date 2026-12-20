@@ -1,5 +1,4 @@
 import { build, type Plugin } from "vite";
-import react from "@vitejs/plugin-react";
 
 const MODULE_ID = "virtual:viewer-assets";
 const RESOLVED_ID = `\0${MODULE_ID}`;
@@ -20,7 +19,9 @@ export function viewerAssets(): Plugin {
         configFile: false,
         logLevel: "warn",
         mode: "production",
-        plugins: [react()],
+        // 開発用サーバーの中でまとめても、開発用の命令（jsxDEV）を混ぜない。
+        // 混ざると、書き出したHTMLでスクリプトが動かなくなる
+        oxc: { jsx: { runtime: "automatic", development: false } },
         define: { "process.env.NODE_ENV": '"production"' },
         build: {
           write: false,

@@ -23,7 +23,7 @@ export function ViewerApp({ family, initialMode }: ViewerAppProps) {
   };
 
   return (
-    <div className="app">
+    <div className={selected ? "app detail-open" : "app"}>
       <header className="toolbar">
         <h1>つむぎ</h1>
         <ViewControls
@@ -45,6 +45,7 @@ export function ViewerApp({ family, initialMode }: ViewerAppProps) {
           selectedId={selectedId}
           onSelect={setSelectedId}
           onSetTop={setTop}
+          zoomable
         />
         {selected && (
           <PersonDrawer

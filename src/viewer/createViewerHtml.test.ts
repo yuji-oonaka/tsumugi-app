@@ -31,6 +31,13 @@ describe("createViewerHtml", () => {
     expect(body).toContain("<svg");
   });
 
+  it("スクリプトなしでも、家族の名前から一覧のその人へ移れる", () => {
+    const html = createViewerHtml(build(), assets);
+    const targets = [...html.matchAll(/href="#(person-[^"]+)"/g)];
+    expect(targets.length).toBeGreaterThan(0);
+    for (const [, id] of targets) expect(html).toContain(`id="${id}"`);
+  });
+
   it("伏せた人・含めない人・選ばなかった項目が、どこにも残らない", () => {
     const html = createViewerHtml(build(), assets);
     expect(html).not.toMatch(/優子|次郎|教師|1960|昭和|アルバム/);

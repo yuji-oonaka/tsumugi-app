@@ -16,6 +16,7 @@ interface FamilyViewProps {
   onSelect: (id: string) => void;
   onSetTop: (id: string) => void;
   cardActions?: CardActions;
+  zoomable?: boolean;
 }
 
 /** 家系図と、その上下のチップ・凡例。アプリと閲覧専用HTMLで共用する */
@@ -27,6 +28,7 @@ export function FamilyView({
   onSelect,
   onSetTop,
   cardActions,
+  zoomable,
 }: FamilyViewProps) {
   const visible = useMemo(
     () => selectVisible(data, mode, topId),
@@ -80,6 +82,7 @@ export function FamilyView({
         selectedId={selectedId}
         onSelect={onSelect}
         cardActions={cardActions}
+        zoomable={zoomable}
       />
       {neighbors && (
         <RelativeChips

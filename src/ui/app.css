@@ -507,8 +507,14 @@ button.danger:not(:disabled):hover {
   border-left: 1px solid var(--rule);
 }
 
-.drawer-close {
-  align-self: flex-end;
+.drawer-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 詳細を下から出す、スマホの閲覧専用HTMLでだけ使う */
+.drawer-grip {
+  display: none;
 }
 
 .drawer-head {
