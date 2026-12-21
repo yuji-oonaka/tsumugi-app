@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildPublicFamily, type PublicField } from "../domain/publicFamily";
+import {
+  buildPublicFamily,
+  PUBLIC_FIELDS,
+  type PublicField,
+} from "../domain/publicFamily";
 import { loadSample } from "../io/loadSample";
 import { createViewerHtml } from "./createViewerHtml";
 
@@ -9,6 +13,8 @@ const PHOTO = "data:image/jpeg;base64,PHOTO";
 function build(fields: PublicField[] = []) {
   const data = loadSample();
   data.people[0].photoData = PHOTO;
+  data.people[0].lifeStatus = "没";
+  data.people[0].death = "1998-11-23";
   return buildPublicFamily(data, {
     people: data.people.map((p) => ({
       id: p.id,
@@ -42,6 +48,12 @@ describe("createViewerHtml", () => {
     const html = createViewerHtml(build(), assets);
     expect(html).not.toMatch(/優子|次郎|教師|1960|昭和|アルバム/);
     expect(html).toContain("非公開");
+  });
+
+  it("存命・没の区分と没年月日は、すべての項目を選んでも書き出さない", () => {
+    const html = createViewerHtml(build([...PUBLIC_FIELDS]), assets);
+    expect(html).toContain("1932-04-10");
+    expect(html).not.toMatch(/没|1998-11-23/);
   });
 
   it("使用しているソフトウェアのライセンス文を入れる", () => {

@@ -9,6 +9,8 @@ const PERSON_COLUMNS: { label: string; value: (person: Person) => string }[] = [
   { label: "続柄・立場のメモ", value: (p) => p.role },
   { label: "性別", value: (p) => p.gender },
   { label: "生年月日", value: (p) => p.birth },
+  { label: "存命/没", value: (p) => p.lifeStatus },
+  { label: "没年月日", value: (p) => p.death },
   { label: "時代", value: (p) => p.era },
   { label: "職業", value: (p) => p.job },
   { label: "個性・特徴", value: (p) => p.trait },

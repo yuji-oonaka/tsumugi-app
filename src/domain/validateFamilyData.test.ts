@@ -47,6 +47,29 @@ describe("validateFamilyData", () => {
     ]);
   });
 
+  it("存命・没の区分は、決まった値だけを受け付ける", () => {
+    const people = ["", "存命", "没", "不明"].map((lifeStatus, index) => ({
+      ...person(`p${index}`),
+      lifeStatus,
+    }));
+    expect(summarize({ people, relations: [] })).toEqual([
+      "invalid_format people[3].lifeStatus",
+    ]);
+  });
+
+  it("区分が「没」以外で没年月日があっても、値を変えずに受け付ける", () => {
+    const input = {
+      people: ["", "存命"].map((lifeStatus, index) => ({
+        ...person(`p${index}`),
+        lifeStatus,
+        death: "平成10年ごろ",
+      })),
+      relations: [],
+    };
+    const before = structuredClone(input);
+    expect(validateFamilyData(input)).toEqual({ ok: true, data: before });
+  });
+
   it("人物IDと関係IDの重複を報告する", () => {
     expect(
       summarize({

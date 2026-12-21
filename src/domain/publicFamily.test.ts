@@ -22,6 +22,8 @@ const marked = (id: string): Person => ({
   role: `${id}-role`,
   gender: "その他",
   birth: `${id}-birth`,
+  lifeStatus: "没",
+  death: `${id}-death`,
   era: `${id}-era`,
   photoNote: `${id}-photoNote`,
   photoData: `data:image/jpeg;base64,${id}-photo`,
@@ -60,7 +62,7 @@ describe("buildPublicFamily", () => {
     );
     expect(text).toContain("grand-name");
     expect(text).not.toMatch(
-      /-familyName|-givenName|-maidenName|-role|-birth|-era|-job|-trait|-photo|その他/,
+      /-familyName|-givenName|-maidenName|-role|-birth|-death|没|-era|-job|-trait|-photo|その他/,
     );
   });
 
@@ -78,6 +80,15 @@ describe("buildPublicFamily", () => {
       const mark = marks[other] ?? `grand-${other}`;
       expect(text.includes(mark), other).toBe(other === field);
     }
+  });
+
+  it("存命・没の区分と没年月日は、すべての項目を選んでも含めない", () => {
+    const family = buildPublicFamily(
+      data,
+      publish({ grand: "include" }, { fields: [...PUBLIC_FIELDS] }),
+    );
+    expect(family.people[0]).toMatchObject({ lifeStatus: "", death: "" });
+    expect(JSON.stringify(family)).not.toMatch(/-death|没/);
   });
 
   it("含めない人と選択にない人は、名前・写真・関係・IDのどれも残さない", () => {

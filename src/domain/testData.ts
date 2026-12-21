@@ -12,6 +12,8 @@ export function person(id: string): Person {
     role: "",
     gender: "",
     birth: "",
+    lifeStatus: "",
+    death: "",
     era: "",
     photoNote: "",
     photoData: "",

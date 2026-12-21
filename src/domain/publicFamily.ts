@@ -77,6 +77,9 @@ export function buildPublicFamily(
       role: pick("role"),
       gender: !masked && fields.includes("gender") ? person.gender : "",
       birth: pick("birth"),
+      // 含めるかどうかをまだ選べないため、常に入れない
+      lifeStatus: "",
+      death: "",
       era: pick("era"),
       photoNote: pick("photoNote"),
       photoData:

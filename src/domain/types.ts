@@ -3,6 +3,10 @@
 export const GENDERS = ["", "男性", "女性", "その他"] as const;
 export type Gender = (typeof GENDERS)[number];
 
+/** 存命・没の区分。"" は未登録 */
+export const LIFE_STATUSES = ["", "存命", "没"] as const;
+export type LifeStatus = (typeof LIFE_STATUSES)[number];
+
 export interface Person {
   id: string;
   /** 画面に出す名前。姓か名があれば「姓 名」。分けていない人や、以前のファイルの名前はそのまま残す */
@@ -15,6 +19,10 @@ export interface Person {
   role: string;
   gender: Gender;
   birth: string;
+  lifeStatus: LifeStatus;
+  /** 没年月日（自由記述）。区分が「没」以外でも、値があれば残す */
+  death: string;
+  /** 主に生きた時代 */
   era: string;
   /** 写真メモ・保管場所 */
   photoNote: string;

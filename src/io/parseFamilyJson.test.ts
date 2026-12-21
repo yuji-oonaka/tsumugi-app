@@ -11,12 +11,14 @@ describe("parseFamilyJson", () => {
     expect([...types].sort()).toEqual([...RELATION_TYPES].sort());
   });
 
-  it("姓・名・旧姓の項目がない以前のファイルも、名前を変えずに開ける", () => {
+  it("後から加えた項目がない以前のファイルも、名前を変えずに開ける", () => {
     const old = JSON.parse(sampleText);
     for (const person of old.people) {
       delete person.familyName;
       delete person.givenName;
       delete person.maidenName;
+      delete person.lifeStatus;
+      delete person.death;
     }
     const result = parseFamilyJson(JSON.stringify(old));
     if (!result.ok) throw new Error(JSON.stringify(result.issues, null, 2));
@@ -25,17 +27,41 @@ describe("parseFamilyJson", () => {
       familyName: "",
       givenName: "",
       maidenName: "",
+      lifeStatus: "",
+      death: "",
     });
   });
 
-  it("姓・名・旧姓以外の項目がなければ、これまでどおり問題として返す", () => {
+  it("0.1.0 のファイルは、存命・没の区分と没年月日だけを空で補う", () => {
+    const old = JSON.parse(sampleText);
+    for (const person of old.people) {
+      delete person.lifeStatus;
+      delete person.death;
+    }
+    const result = parseFamilyJson(JSON.stringify(old));
+    if (!result.ok) throw new Error(JSON.stringify(result.issues, null, 2));
+    expect(result.data).toEqual({
+      ...old,
+      people: old.people.map((p: object) => ({
+        ...p,
+        lifeStatus: "",
+        death: "",
+      })),
+    });
+  });
+
+  it("最初の版からある項目がなければ、これまでどおり問題として返す", () => {
     const broken = JSON.parse(sampleText);
     delete broken.people[0].job;
     broken.people[1].maidenName = null;
+    broken.people[2].lifeStatus = null;
+    broken.people[3].death = null;
     const result = parseFamilyJson(JSON.stringify(broken));
     expect(result.ok ? [] : result.issues.map((issue) => issue.path)).toEqual([
       "people[0].job",
       "people[1].maidenName",
+      "people[2].lifeStatus",
+      "people[3].death",
     ]);
   });
 

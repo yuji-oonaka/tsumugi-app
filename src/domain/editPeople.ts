@@ -12,6 +12,8 @@ export function createPerson(): Person {
     role: "",
     gender: "",
     birth: "",
+    lifeStatus: "",
+    death: "",
     era: "",
     photoNote: "",
     photoData: "",

@@ -4,9 +4,6 @@ import type { Person } from "./types";
 
 type NameParts = Pick<Person, "familyName" | "givenName">;
 
-/** 最初の版のファイルにはない項目。ないときは空として扱う */
-const ADDED_NAME_FIELDS = ["familyName", "givenName", "maidenName"] as const;
-
 export const withoutSpaces = (text: string) => text.replace(/\s/g, "");
 
 export function composeName({ familyName, givenName }: NameParts): string {
@@ -52,27 +49,4 @@ export function changeNameParts(
   const name =
     composeName(next) || (isUnsplit(initial) ? initial.name.trim() : "");
   return { ...next, name };
-}
-
-/**
- * 追加された姓・名・旧姓の項目がない人物に、空の項目を補う。元の値は書き換えない。
- * 形式の誤りは後の検査で報告するため、ここでは触れない。
- */
-export function fillNameFields(input: unknown): unknown {
-  const isObject = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
-  if (!isObject(input) || !Array.isArray(input.people)) return input;
-  return {
-    ...input,
-    people: input.people.map((person: unknown) => {
-      if (!isObject(person)) return person;
-      const missing = ADDED_NAME_FIELDS.filter((field) => !(field in person));
-      return missing.length === 0
-        ? person
-        : {
-            ...person,
-            ...Object.fromEntries(missing.map((field) => [field, ""])),
-          };
-    }),
-  };
 }

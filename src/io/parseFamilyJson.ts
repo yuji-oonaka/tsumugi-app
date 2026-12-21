@@ -1,4 +1,4 @@
-import { fillNameFields } from "../domain/personName";
+import { fillAddedFields } from "../domain/addedFields";
 import {
   validateFamilyData,
   type ValidationResult,
@@ -23,6 +23,6 @@ export function parseFamilyJson(text: string): ValidationResult {
       ],
     };
   }
-  // 姓・名・旧姓の項目がない、以前の版のファイルや控えも開けるようにする
-  return validateFamilyData(fillNameFields(input));
+  // 後から加えた項目がない、以前の版のファイルや控えも開けるようにする
+  return validateFamilyData(fillAddedFields(input));
 }

@@ -1,6 +1,7 @@
 import { findParentCycles } from "./parentGraph";
 import {
   GENDERS,
+  LIFE_STATUSES,
   RELATION_TYPES,
   type FamilyData,
   type Relation,
@@ -37,6 +38,7 @@ const PERSON_TEXT_FIELDS = [
   "maidenName",
   "role",
   "birth",
+  "death",
   "era",
   "photoNote",
   "photoData",
@@ -175,6 +177,7 @@ export function validateFamilyData(input: unknown): ValidationResult {
     checkId(person, path, personIds, "duplicate_person_id");
     checkText(person, PERSON_TEXT_FIELDS, path);
     checkChoice(person, "gender", GENDERS, path);
+    checkChoice(person, "lifeStatus", LIFE_STATUSES, path);
   });
 
   const relationIds = new Map<string, string>();
