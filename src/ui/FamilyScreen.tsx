@@ -106,6 +106,8 @@ export function FamilyScreen(props: FamilyScreenProps) {
     if (person) action(person);
   };
   const edit = (person: Person) => setEditing({ person, isNew: false });
+  const addNewPerson = () =>
+    setEditing({ person: createPerson(), isNew: true });
 
   const savePerson = async (person: Person | null) => {
     if (person && editing?.isNew) {
@@ -125,6 +127,11 @@ export function FamilyScreen(props: FamilyScreenProps) {
   useUndoShortcut(canEdit && undoLabel !== null, props.onUndo);
 
   const selected = data.people.find((p) => p.id === selectedId);
+  /** 1人だけで関係がない間、次の操作を案内する相手 */
+  const onlyPerson =
+    canEdit && data.people.length === 1 && data.relations.length === 0
+      ? data.people[0]
+      : undefined;
 
   return (
     <div className="app">
@@ -147,7 +154,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onImport={props.onImport}
         onExport={props.onExport}
         onExportHtml={() => props.onExportHtml(topId)}
-        onAddPerson={() => setEditing({ person: createPerson(), isNew: true })}
+        onAddPerson={addNewPerson}
         onUndo={props.onUndo}
         onShowLicenses={props.onShowLicenses}
         onToggleList={() =>
@@ -162,6 +169,21 @@ export function FamilyScreen(props: FamilyScreenProps) {
           </button>
         </div>
       )}
+      {onlyPerson && (
+        <div className="next-step" role="status">
+          <p>
+            次は、「{displayName(onlyPerson)}
+            」の家族をつなげましょう。親・子・配偶者などを追加できます。
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setRelating(onlyPerson)}
+          >
+            関係を追加
+          </button>
+        </div>
+      )}
       <div className="workspace">
         {data.people.length === 0 ? (
           <main className="empty">
@@ -169,11 +191,35 @@ export function FamilyScreen(props: FamilyScreenProps) {
             <p>
               {locked
                 ? "ロックを解除すると、人物を追加したり、家系図ファイルを開いたりできます。"
-                : "上の「人物を追加」から始めるか、「家系図ファイルを開く」で保存済みのファイルを選んでください。"}
+                : "1人ずつ追加するか、保存済みの家系図ファイルを開いてください。"}
             </p>
-            <button type="button" onClick={props.onOpenSample}>
-              サンプルを見る
-            </button>
+            <div className="empty-actions">
+              {locked ? (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={props.onUnlock}
+                >
+                  ロックを解除して始める
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={addNewPerson}
+                  >
+                    最初の人物を追加
+                  </button>
+                  <button type="button" onClick={props.onImport}>
+                    家系図ファイルを開く
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={props.onOpenSample}>
+                サンプルを見る
+              </button>
+            </div>
           </main>
         ) : (
           <FamilyView

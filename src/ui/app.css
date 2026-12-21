@@ -197,6 +197,17 @@ button.danger:not(:disabled):hover {
   border-bottom: 1px solid #d9c38a;
 }
 
+/* 次の操作の案内 */
+.next-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 20px;
+  background: var(--indigo-pale);
+  border-bottom: 1px solid var(--rule);
+}
+
 /* 家系図 */
 
 .workspace {
@@ -418,6 +429,13 @@ button.danger:not(:disabled):hover {
   margin: auto;
   padding: 24px;
   text-align: center;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
 }
 
 .legend {
