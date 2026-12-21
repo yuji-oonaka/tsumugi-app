@@ -74,6 +74,7 @@ describe("buildPublicFamily", () => {
     const text = JSON.stringify(family);
     const marks: Record<string, string> = {
       gender: "その他",
+      lifeStatus: "没",
       relationNote: "note-1",
     };
     for (const other of PUBLIC_FIELDS) {
@@ -82,13 +83,26 @@ describe("buildPublicFamily", () => {
     }
   });
 
-  it("存命・没の区分と没年月日は、すべての項目を選んでも含めない", () => {
-    const family = buildPublicFamily(
-      data,
-      publish({ grand: "include" }, { fields: [...PUBLIC_FIELDS] }),
-    );
-    expect(family.people[0]).toMatchObject({ lifeStatus: "", death: "" });
-    expect(JSON.stringify(family)).not.toMatch(/-death|没/);
+  it("存命・没の区分と没年月日は、別々に選べる", () => {
+    const build = (fields: PublishSettings["fields"]) =>
+      buildPublicFamily(data, publish({ grand: "include" }, { fields }))
+        .people[0];
+    expect(build(["lifeStatus"])).toMatchObject({ lifeStatus: "没", death: "" });
+    expect(build(["death"])).toMatchObject({
+      lifeStatus: "",
+      death: "grand-death",
+    });
+  });
+
+  it("2項目がなかった以前の選択では、存命・没の区分と没年月日を含めない", () => {
+    const saved = parsePublishSettings({
+      people: [{ id: "grand", visibility: "include", photo: false }],
+      fields: PUBLIC_FIELDS.filter((f) => f !== "lifeStatus" && f !== "death"),
+      topId: "grand",
+    });
+    const text = JSON.stringify(buildPublicFamily(data, saved!));
+    expect(text).toContain("grand-birth");
+    expect(text).not.toMatch(/-death|没/);
   });
 
   it("含めない人と選択にない人は、名前・写真・関係・IDのどれも残さない", () => {
@@ -114,7 +128,12 @@ describe("buildPublicFamily", () => {
       ),
     );
     expect(JSON.stringify(family)).not.toMatch(/parent-|"parent"|note-/);
-    expect(family.people[1]).toMatchObject({ id: "p2", name: "非公開" });
+    expect(family.people[1]).toMatchObject({
+      id: "p2",
+      name: "非公開",
+      lifeStatus: "",
+      death: "",
+    });
     expect(family.maskedIds).toEqual(["p2"]);
     expect(family.relations.map((r) => [r.fromId, r.toId])).toEqual([
       ["p1", "p2"],
@@ -168,6 +187,24 @@ describe("findHiddenNames", () => {
     const found = [{ name: "架空 一郎", place: "「架空 花」の詳細" }];
     expect(find("exclude", ["trait"])).toEqual(found);
     expect(find("mask", ["trait"])).toEqual(found);
+  });
+
+  it("公開する没年月日の欄に書かれた名前も知らせる", () => {
+    const data = {
+      people: [
+        { ...people[0], trait: "", death: "架空一郎の翌年" },
+        people[1],
+      ],
+      relations: [],
+    };
+    const find = (fields: PublishSettings["fields"]) => {
+      const settings = publish({ a: "include", b: "exclude" }, { fields });
+      return findHiddenNames(data, settings, buildPublicFamily(data, settings));
+    };
+    expect(find(["death"])).toEqual([
+      { name: "架空 一郎", place: "「架空 花」の詳細" },
+    ]);
+    expect(find(["trait"])).toEqual([]);
   });
 
   it("その項目を含めないか、本人を含めるなら知らせない", () => {

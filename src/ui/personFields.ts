@@ -2,7 +2,7 @@ import type { PublicField } from "../domain/publicFamily";
 
 /** 詳細に表示する項目 */
 export const PERSON_FIELDS: {
-  key: Exclude<PublicField, "relationNote"> | "lifeStatus" | "death";
+  key: Exclude<PublicField, "relationNote">;
   label: string;
 }[] = [
   { key: "maidenName", label: "旧姓" },

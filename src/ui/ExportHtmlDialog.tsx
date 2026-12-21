@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { findDeathHints } from "../domain/deathHints";
 import { collectLine } from "../domain/parentGraph";
 import {
   buildPublicFamily,
@@ -120,11 +121,9 @@ export function ExportHtmlDialog({
   }
 
   if (step === "confirm" && top) {
-    const mentions = findHiddenNames(
-      data,
-      publish,
-      buildPublicFamily(data, publish),
-    );
+    const family = buildPublicFamily(data, publish);
+    const mentions = findHiddenNames(data, publish, family);
+    const deathHints = findDeathHints(data, publish, family);
     const guessable = findGuessableMaidenNames(data, publish);
     return (
       <Modal title="書き出す前の確認" wide onClose={onClose} onSubmit={submit}>
@@ -169,6 +168,23 @@ export function ExportHtmlDialog({
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {deathHints.length > 0 && (
+          <div className="caution" role="alert">
+            <p>
+              没したことや、その時期が推測できる言葉が、次の場所に書かれています。
+            </p>
+            <ul>
+              {deathHints.map(({ word, place }, index) => (
+                <li key={index}>
+                  「{word}」: {place}
+                </li>
+              ))}
+            </ul>
+            <p>
+              このまま書き出せます。すべては見つけられないため、書き出したファイルを開いて確認してください。
+            </p>
           </div>
         )}
         {guessable.length > 0 && (
@@ -320,7 +336,7 @@ export function ExportHtmlDialog({
           </label>
         ))}
         <p className="hint">
-          性別を含めると、続柄が「父」「娘」などになります。含めなければ「親」「子」です。兄・弟などの上下は、生年月日も含めたときだけ出ます。「続柄・立場のメモ」を含めると、書いたとおりに伝わります。
+          性別を含めると、続柄が「父」「娘」などになります。含めなければ「親」「子」です。兄・弟などの上下は、生年月日も含めたときだけ出ます。「続柄・立場のメモ」を含めると、書いたとおりに伝わります。「没年月日」を含めると、「存命・没」を含めなくても、没したことが伝わります。
         </p>
       </fieldset>
       {top && (

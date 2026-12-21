@@ -12,6 +12,8 @@ export const PUBLIC_FIELDS = [
   "role",
   "gender",
   "birth",
+  "lifeStatus",
+  "death",
   "era",
   "job",
   "trait",
@@ -64,7 +66,9 @@ export function buildPublicFamily(
     const masked = choice.visibility === "mask";
     if (masked) maskedIds.push(id);
 
-    const pick = (field: Exclude<PublicField, "gender" | "relationNote">) =>
+    const pick = (
+      field: Exclude<PublicField, "gender" | "lifeStatus" | "relationNote">,
+    ) =>
       !masked && fields.includes(field) ? person[field] : "";
     // 項目が増えたときに意図せず公開しないよう、1つずつ書き出す
     people.push({
@@ -77,9 +81,9 @@ export function buildPublicFamily(
       role: pick("role"),
       gender: !masked && fields.includes("gender") ? person.gender : "",
       birth: pick("birth"),
-      // 含めるかどうかをまだ選べないため、常に入れない
-      lifeStatus: "",
-      death: "",
+      lifeStatus:
+        !masked && fields.includes("lifeStatus") ? person.lifeStatus : "",
+      death: pick("death"),
       era: pick("era"),
       photoNote: pick("photoNote"),
       photoData:
@@ -116,6 +120,40 @@ export function buildPublicFamily(
     relations,
     topId: newIds.get(topId) ?? people[0]?.id ?? "",
     maskedIds,
+  };
+}
+
+/** 公開するデータの人物の、元のデータ。公開するデータと同じ順に並ぶ */
+export function listOriginals(
+  data: FamilyData,
+  { people: choices }: PublishSettings,
+): Person[] {
+  const shown = new Set(
+    choices.filter((c) => c.visibility !== "exclude").map((c) => c.id),
+  );
+  return data.people.filter((p) => shown.has(p.id));
+}
+
+/** 公開する文章。詳細は人物と、関係のメモは関係と、同じ順に並ぶ */
+export function listPublicTexts({ people, relations }: PublicFamily) {
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
+  return {
+    details: people.map((p) => ({
+      place: `「${p.name}」の詳細`,
+      text: [
+        p.role,
+        p.birth,
+        p.death,
+        p.era,
+        p.job,
+        p.trait,
+        p.photoNote,
+      ].join("\n"),
+    })),
+    notes: relations.map((r) => ({
+      place: `「${nameOf.get(r.fromId)}」と「${nameOf.get(r.toId)}」の関係のメモ`,
+      text: r.note,
+    })),
   };
 }
 
@@ -161,14 +199,7 @@ export function findHiddenNames(
       // 1文字の名前はほかの語と区別できない。同姓同名が公開されていれば問題ない
       return compact.length > 1 && !shownNames.has(compact);
     });
-  // 公開するデータの人物は、元のデータから含めない人を除いた順に並んでいる
-  const excluded = new Set(
-    publish.people.filter((c) => c.visibility === "exclude").map((c) => c.id),
-  );
-  const chosen = new Set(publish.people.map((c) => c.id));
-  const originals = data.people.filter(
-    (p) => chosen.has(p.id) && !excluded.has(p.id),
-  );
+  const originals = listOriginals(data, publish);
   /** 本人の詳細の中でだけ探す旧姓 */
   const ownMaidenNames = (index: number) => {
     const { id, maidenName } = originals[index];
@@ -176,18 +207,13 @@ export function findHiddenNames(
     return hidesMaidenName && included.has(id) && name.length > 1 ? [name] : [];
   };
 
-  const nameOf = new Map(family.people.map((p) => [p.id, p.name]));
+  const { details, notes } = listPublicTexts(family);
   const texts = [
-    ...family.people.map((p, index) => ({
+    ...details.map((detail, index) => ({
+      ...detail,
       names: [...hiddenNames, ...ownMaidenNames(index)],
-      place: `「${p.name}」の詳細`,
-      text: [p.role, p.birth, p.era, p.job, p.trait, p.photoNote].join("\n"),
     })),
-    ...family.relations.map((r) => ({
-      names: hiddenNames,
-      place: `「${nameOf.get(r.fromId)}」と「${nameOf.get(r.toId)}」の関係のメモ`,
-      text: r.note,
-    })),
+    ...notes.map((note) => ({ ...note, names: hiddenNames })),
   ];
   return texts.flatMap(({ names, place, text }) => {
     const compact = withoutSpaces(text);

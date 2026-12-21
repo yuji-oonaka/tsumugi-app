@@ -50,10 +50,23 @@ describe("createViewerHtml", () => {
     expect(html).toContain("非公開");
   });
 
-  it("存命・没の区分と没年月日は、すべての項目を選んでも書き出さない", () => {
-    const html = createViewerHtml(build([...PUBLIC_FIELDS]), assets);
-    expect(html).toContain("1932-04-10");
-    expect(html).not.toMatch(/没|1998-11-23/);
+  it("存命・没の区分と没年月日は、選んだものだけを書き出す", () => {
+    const write = (fields: PublicField[]) =>
+      createViewerHtml(build(fields), assets);
+
+    const others = write(
+      PUBLIC_FIELDS.filter((f) => f !== "lifeStatus" && f !== "death"),
+    );
+    expect(others).toContain("1932-04-10");
+    expect(others).not.toMatch(/没|存命|1998-11-23/);
+
+    const status = write(["lifeStatus"]);
+    expect(status).toContain("<dt>存命・没</dt><dd>没</dd>");
+    expect(status).not.toMatch(/没年月日|1998-11-23/);
+
+    const death = write(["death"]);
+    expect(death).toContain("<dt>没年月日</dt><dd>1998-11-23</dd>");
+    expect(death).not.toContain("存命");
   });
 
   it("使用しているソフトウェアのライセンス文を入れる", () => {
