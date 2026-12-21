@@ -1,4 +1,5 @@
 import { getKinships } from "../domain/kinship";
+import { showsDeath } from "../domain/lifeStatus";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
 import { PERSON_FIELDS } from "./personFields";
@@ -37,6 +38,12 @@ export function PersonDetail({
   const isTop = person.id === topId;
   const topName = displayName(data.people.find((p) => p.id === topId));
   const kinship = getKinships(data, topId).get(person.id);
+  const fields = PERSON_FIELDS.filter(
+    ({ key }) =>
+      (person[key] || !hideBlank) &&
+      // 存命の人に「没年月日: 未登録」と出さない
+      (key !== "death" || showsDeath(person)),
+  );
 
   return (
     <>
@@ -65,16 +72,14 @@ export function PersonDetail({
       )}
 
       <dl>
-        {PERSON_FIELDS.filter(({ key }) => person[key] || !hideBlank).map(
-          ({ key, label }) => (
-            <div key={key}>
-              <dt>{label}</dt>
-              <dd className={person[key] ? undefined : "blank"}>
-                {person[key] || "未登録"}
-              </dd>
-            </div>
-          ),
-        )}
+        {fields.map(({ key, label }) => (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd className={person[key] ? undefined : "blank"}>
+              {person[key] || "未登録"}
+            </dd>
+          </div>
+        ))}
       </dl>
 
       <RelativeList

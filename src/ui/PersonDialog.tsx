@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
 import { suggestBirthOrderRole } from "../domain/birthOrderRole";
 import {
+  hasLeftoverDeath,
+  isDeathBeforeBirth,
+  showsDeath,
+} from "../domain/lifeStatus";
+import {
   changeNameParts,
   composeName,
   hasNameMismatch,
@@ -9,30 +14,53 @@ import {
 } from "../domain/personName";
 import {
   GENDERS,
+  LIFE_STATUSES,
   type FamilyData,
   type Gender,
+  type LifeStatus,
   type Person,
 } from "../domain/types";
 import { useUnsavedInput } from "../state/unsavedInput";
 import { displayName } from "./displayName";
-import { DiscardDialog } from "./EditDialogs";
+import { DiscardDialog, LeftoverDeathDialog } from "./EditDialogs";
 import { Modal } from "./Modal";
 import { PhotoCropDialog } from "./PhotoCropDialog";
 import { PhotoField } from "./PhotoField";
 
 type TextField = Exclude<
   keyof Person,
-  "id" | "name" | "familyName" | "givenName" | "gender" | "photoData"
+  | "id"
+  | "name"
+  | "familyName"
+  | "givenName"
+  | "gender"
+  | "lifeStatus"
+  | "photoData"
 >;
 
-const SHORT_FIELDS: { key: TextField; label: string; hint?: string }[] = [
-  { key: "birth", label: "生年月日", hint: "例: 1960-06-15、昭和35年ごろ" },
-  { key: "era", label: "時代", hint: "例: 昭和" },
+interface Field {
+  key: TextField;
+  label: string;
+  hint?: string;
+}
+
+const BIRTH_FIELD: Field = {
+  key: "birth",
+  label: "生年月日",
+  hint: "例: 1960-06-15、昭和35年ごろ",
+};
+const DEATH_FIELD: Field = {
+  key: "death",
+  label: "没年月日",
+  hint: "例: 1998-11-23、平成10年ごろ",
+};
+const SHORT_FIELDS: Field[] = [
+  { key: "era", label: "時代", hint: "例: 昭和（主に生きた時代）" },
   { key: "job", label: "職業" },
   { key: "role", label: "続柄・立場のメモ", hint: "例: 長男、本家3代目" },
 ];
 
-const LONG_FIELDS: { key: TextField; label: string; hint?: string }[] = [
+const LONG_FIELDS: Field[] = [
   { key: "trait", label: "個性・特徴" },
   { key: "photoNote", label: "写真メモ", hint: "例: アルバム1冊目" },
 ];
@@ -62,6 +90,9 @@ export function PersonDialog({
   const [error, setError] = useState<string | null>(null);
   const [cropping, setCropping] = useState<ImageBitmap | null>(null);
   const [discarding, setDiscarding] = useState(false);
+  const [confirmingDeath, setConfirmingDeath] = useState(false);
+  /** 没年月日の欄を出すか。入力中に欄が消えないよう、区分を変えたときだけ決め直す */
+  const [deathShown, setDeathShown] = useState(() => showsDeath(initial));
   const nameInput = useRef<HTMLInputElement>(null);
   const roleInput = useRef<HTMLInputElement>(null);
 
@@ -82,6 +113,10 @@ export function PersonDialog({
     setPerson(changeNameParts(person, patch, initial));
     setError(null);
   };
+  const changeLifeStatus = (lifeStatus: LifeStatus) => {
+    change({ lifeStatus });
+    setDeathShown(showsDeath({ lifeStatus, death: person.death }));
+  };
   const finishCropping = () => {
     cropping?.close();
     setCropping(null);
@@ -91,24 +126,33 @@ export function PersonDialog({
     if (dirty) setDiscarding(true);
     else onClose();
   };
-  const submit = async () => {
+  const submit = () => {
     if (saving) return;
-    const name = person.name.trim();
-    if (!name) {
+    if (!person.name.trim()) {
       setError("姓か名を入力してください。");
       nameInput.current?.focus();
       return;
     }
+    // 変更がなければ、もともと食い違っているデータでも、そのまま閉じる
+    if (dirty && hasLeftoverDeath(person)) {
+      setConfirmingDeath(true);
+      return;
+    }
+    void save(person.death);
+  };
+  /** 没年月日は、保存に失敗しても入力が残るよう、画面の値を変えずに渡す */
+  const save = async (death: string) => {
     setSaving(true);
     try {
       await onSave(
         dirty
           ? {
               ...person,
-              name,
+              name: person.name.trim(),
               familyName: person.familyName.trim(),
               givenName: person.givenName.trim(),
               maidenName: person.maidenName.trim(),
+              death: death.trim(),
             }
           : null,
       );
@@ -119,6 +163,19 @@ export function PersonDialog({
       setSaving(false);
     }
   };
+
+  const shortField = ({ key, label, hint }: Field) => (
+    <label key={key} className={key === "role" ? "field full" : "field"}>
+      {label}
+      <input
+        ref={key === "role" ? roleInput : undefined}
+        value={person[key]}
+        placeholder={hint}
+        onChange={(e) => change({ [key]: e.target.value })}
+        autoComplete="off"
+      />
+    </label>
+  );
 
   return (
     <>
@@ -208,21 +265,32 @@ export function PersonDialog({
             onOpen={setCropping}
             onRemove={() => change({ photoData: "" })}
           />
-          {SHORT_FIELDS.map(({ key, label, hint }) => (
-            <label
-              key={key}
-              className={key === "role" ? "field full" : "field"}
+          {shortField(BIRTH_FIELD)}
+          <label className="field">
+            存命・没
+            <select
+              value={person.lifeStatus}
+              onChange={(e) => changeLifeStatus(e.target.value as LifeStatus)}
             >
-              {label}
-              <input
-                ref={key === "role" ? roleInput : undefined}
-                value={person[key]}
-                placeholder={hint}
-                onChange={(e) => change({ [key]: e.target.value })}
-                autoComplete="off"
-              />
-            </label>
-          ))}
+              {LIFE_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status || "未登録"}
+                </option>
+              ))}
+            </select>
+          </label>
+          {deathShown && shortField(DEATH_FIELD)}
+          {hasLeftoverDeath(person) && (
+            <p className="caution full" role="status">
+              存命・没の区分が「没」ではありませんが、没年月日が入力されています。
+            </p>
+          )}
+          {isDeathBeforeBirth(person) && (
+            <p className="caution full" role="status">
+              没年月日が、生年月日より前になっています。間違いでなければ、このまま保存できます。
+            </p>
+          )}
+          {SHORT_FIELDS.map(shortField)}
           {suggestion && !person.role.includes(suggestion) && (
             <p className="suggestion full">
               <button
@@ -290,6 +358,20 @@ export function PersonDialog({
             finishCropping();
           }}
           onClose={finishCropping}
+        />
+      )}
+      {confirmingDeath && (
+        <LeftoverDeathDialog
+          death={person.death.trim()}
+          onRestore={() => {
+            changeLifeStatus("没");
+            setConfirmingDeath(false);
+          }}
+          onClear={() => {
+            setConfirmingDeath(false);
+            void save("");
+          }}
+          onClose={() => setConfirmingDeath(false)}
         />
       )}
       {discarding && (

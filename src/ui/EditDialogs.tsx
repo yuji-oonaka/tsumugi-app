@@ -54,6 +54,50 @@ export function DeletePersonDialog({
   );
 }
 
+interface LeftoverDeathDialogProps {
+  death: string;
+  /** 区分を「没」にして、編集に戻る */
+  onRestore: () => void;
+  /** 没年月日を消して保存する */
+  onClear: () => void;
+  onClose: () => void;
+}
+
+/** 区分が「没」以外なのに、没年月日が残ったまま保存しようとしたとき */
+export function LeftoverDeathDialog({
+  death,
+  onRestore,
+  onClear,
+  onClose,
+}: LeftoverDeathDialogProps) {
+  return (
+    <Modal
+      title="没年月日が残っています"
+      onClose={onClose}
+      onSubmit={onRestore}
+    >
+      <p>
+        存命・没の区分が「没」ではありませんが、没年月日「{death}
+        」が入力されています。どちらにするか選んでください。
+      </p>
+      <p className="hint">
+        消して保存しても、アプリを閉じるまでは「元に戻す」で取り消せます。そのあとは、控えから家系図全体を戻すことになります。
+      </p>
+      <div className="dialog-actions">
+        <button type="button" className="danger push-left" onClick={onClear}>
+          没年月日を消して保存
+        </button>
+        <button type="button" onClick={onClose}>
+          キャンセル
+        </button>
+        <button type="submit" className="primary">
+          没に戻す
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 interface DiscardDialogProps {
   onDiscard: () => void;
   onClose: () => void;
