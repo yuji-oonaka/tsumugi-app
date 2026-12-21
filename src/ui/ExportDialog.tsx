@@ -2,7 +2,18 @@ import { useState } from "react";
 import type { FamilyData } from "../domain/types";
 import { Modal } from "./Modal";
 
-const TEXTS = {
+interface ExportTexts {
+  title: string;
+  done: string;
+  description: string;
+  caution: string;
+  /** 注意に添える、使い分けの案内 */
+  advice?: string;
+  /** 書き出した後に示す、開くときの案内 */
+  afterHint?: string;
+}
+
+const TEXTS: Record<"json" | "csv", ExportTexts> = {
   json: {
     title: "バックアップを保存",
     done: "バックアップを保存しました",
@@ -15,7 +26,11 @@ const TEXTS = {
     done: "CSVを書き出しました",
     description:
       "を、Excelなどで開ける1人1行の一覧にします。写真と関係のメモは入りません。CSVから家系図には戻せないため、控えには「バックアップを保存」を使ってください。",
-    caution: "旧姓や生年月日を含む、全員の個人情報",
+    caution: "旧姓・生年月日・没年月日を含む、全員の個人情報",
+    advice:
+      "伏せる人や項目は選べません。見てもらうために渡すときは、「閲覧専用HTMLを書き出す」を使ってください。",
+    afterHint:
+      "Excelで日付が「####」と出たら、列の幅を広げると表示されます。「1960-06-15」が「1960/6/15」になるなど、日付は入力と違う書き方で見えることがあります。",
   },
 };
 
@@ -42,6 +57,7 @@ export function ExportDialog({
     return (
       <Modal title={texts.done} onClose={onClose} onSubmit={onClose}>
         <p className="path">{savedPath}</p>
+        {texts.afterHint && <p className="hint">{texts.afterHint}</p>}
         <div className="dialog-actions">
           <button type="submit" className="primary">
             閉じる
@@ -71,6 +87,7 @@ export function ExportDialog({
         {texts.caution}
         が、誰でも読める形で入ります。渡す相手と保管場所に気をつけてください。OneDriveなどの同期フォルダに保存すると、クラウドにもコピーされます。アプリのパスワードは含まれません。
       </p>
+      {texts.advice && <p>{texts.advice}</p>}
       <p className="error" role="alert">
         {error}
       </p>

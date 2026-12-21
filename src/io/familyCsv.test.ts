@@ -43,7 +43,20 @@ describe("createFamilyCsv", () => {
     );
   });
 
-  it.each(["=1+1", "+1", "-1+2", "@SUM(A1)", " =1", "\t=1"])(
+  it.each([
+    "=1+1",
+    "+1",
+    "-1+2",
+    "@SUM(A1)",
+    " =1",
+    "\t=1",
+    "＝1+1",
+    "＋1",
+    "－1+2",
+    "＠SUM(A1)",
+    "　＝1",
+    "－（不明）",
+  ])(
     "数式になる内容は、文字として扱わせる（%j）",
     (job) => {
       expect(rowOf({ job })).toContain(`,'${job},`);
@@ -52,7 +65,18 @@ describe("createFamilyCsv", () => {
 
   it("記号だけの内容や、途中の記号は変えない", () => {
     expect(rowOf({ job: "-", era: "昭和-平成" })).toContain(",昭和-平成,-,");
+    expect(rowOf({ job: "－", era: "昭和－平成" })).toContain(
+      ",昭和－平成,－,",
+    );
   });
+
+  // Excelで数式にならないことを確かめた記号
+  it.each(["−", "‐", "–", "—", "―", "ー", "ｰ", "〜"])(
+    "似ていても数式にならない記号は変えない（%s）",
+    (mark) => {
+      expect(rowOf({ job: `${mark}1+1` })).toContain(`,${mark}1+1,`);
+    },
+  );
 
   it("写真そのものは入れず、あることだけを示す", () => {
     const row = rowOf({ photoData: "data:image/jpeg;base64,PHOTO" });

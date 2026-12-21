@@ -20,8 +20,9 @@ const PERSON_COLUMNS: { label: string; value: (person: Person) => string }[] = [
 const RELATIVE_COLUMNS = ["親", "配偶者", "兄弟姉妹", "子"];
 
 function toCell(value: string): string {
-  // 表計算ソフトが数式として実行しないよう、文字として扱わせる。「-」だけなら数式にならない
-  const text = /^\s*[=+\-@][^]/.test(value) ? `'${value}` : value;
+  // 表計算ソフトが数式として実行しないよう、文字として扱わせる。「-」だけなら数式にならない。
+  // Excelは全角の記号も数式とみなす。「−」（マイナス記号）や「ー」などの似た記号は、数式にならない
+  const text = /^\s*[=+\-@＝＋－＠][^]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
