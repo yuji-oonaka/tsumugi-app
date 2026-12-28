@@ -881,6 +881,31 @@ dialog h2 {
   grid-column: 1 / -1;
 }
 
+.more-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.more-toggle button::before {
+  content: "▸ ";
+}
+
+.more-toggle button[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+
+.more-filled {
+  padding: 0 8px;
+  color: var(--indigo);
+  font-size: 13px;
+  background: var(--indigo-pale);
+  border-radius: 6px;
+}
+
 .date-field {
   display: flex;
   flex-direction: column;

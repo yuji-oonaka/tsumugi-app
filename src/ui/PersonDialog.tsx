@@ -5,6 +5,7 @@ import {
   isDeathBeforeBirth,
   showsDeath,
 } from "../domain/lifeStatus";
+import { hasMoreFields } from "../domain/moreFields";
 import {
   changeNameParts,
   composeName,
@@ -92,6 +93,8 @@ export function PersonDialog({
   const [confirmingDeath, setConfirmingDeath] = useState(false);
   /** 没年月日の欄を出すか。入力中に欄が消えないよう、区分を変えたときだけ決め直す */
   const [deathShown, setDeathShown] = useState(() => showsDeath(initial));
+  /** 「詳しく入力」を開いているか。入力の途中で勝手に開閉しないよう、開いたときにだけ決める */
+  const [moreShown, setMoreShown] = useState(() => hasMoreFields(initial));
   /** 日付が、このままでは保存できない理由 */
   const [dateErrors, setDateErrors] = useState<Record<DateKey, string | null>>({
     birth: null,
@@ -177,6 +180,9 @@ export function PersonDialog({
       setSaving(false);
     }
   };
+
+  /** 没年月日の欄がどこにあるか、未登録のうちに伝える */
+  const showsDeathGuide = person.lifeStatus === "" && !deathShown;
 
   const shortField = ({ key, label, hint }: Field) => (
     <label key={key} className={key === "role" ? "field full" : "field"}>
@@ -266,17 +272,10 @@ export function PersonDialog({
             </div>
           ) : (
             <p className="hint full">
-              姓か名のどちらかは必要です。旧姓は詳細だけに出ます。
+              姓か名のどちらかは必要です。
             </p>
           )}
-          <label className="field">
-            旧姓
-            <input
-              value={person.maidenName}
-              onChange={(e) => change({ maidenName: e.target.value })}
-              autoComplete="off"
-            />
-          </label>
+          {dateField("birth")}
           <label className="field">
             性別
             <select
@@ -290,15 +289,10 @@ export function PersonDialog({
               ))}
             </select>
           </label>
-          <PhotoField
-            person={person}
-            onOpen={setCropping}
-            onRemove={() => change({ photoData: "" })}
-          />
-          {dateField("birth")}
           <label className="field">
             存命・没
             <select
+              aria-describedby={showsDeathGuide ? "death-guide" : undefined}
               value={person.lifeStatus}
               onChange={(e) => changeLifeStatus(e.target.value as LifeStatus)}
             >
@@ -309,6 +303,11 @@ export function PersonDialog({
               ))}
             </select>
           </label>
+          {showsDeathGuide && (
+            <p className="hint full" id="death-guide">
+              「没」を選ぶと、没年月日を入力できます。
+            </p>
+          )}
           {deathShown && dateField("death")}
           {hasLeftoverDeath(person) && (
             <p className="caution full" role="status">
@@ -320,60 +319,91 @@ export function PersonDialog({
               没年月日が、生年月日より前になっています。間違いでなければ、このまま保存できます。
             </p>
           )}
-          {SHORT_FIELDS.map(shortField)}
-          {eras.length > 0 && (
-            <p className="suggestion full">
-              {eras.map((era) => (
-                <button
-                  key={era}
-                  type="button"
-                  onClick={() => {
-                    change({ era });
-                    // このボタンは消えるため、入った先へ移す
-                    eraInput.current?.focus();
-                  }}
-                >
-                  時代に「{era}」を入れる
-                </button>
-              ))}
-              <span className="hint">
-                生年月日などから出した候補です。主に生きた時代を選んでください。
-              </span>
-            </p>
-          )}
-          {suggestion && !person.role.includes(suggestion) && (
-            <p className="suggestion full">
-              <button
-                type="button"
-                onClick={() => {
-                  // 書いてある内容は消さずに、後ろへ足す
-                  change({
-                    role: [person.role.trim(), suggestion]
-                      .filter(Boolean)
-                      .join("、"),
-                  });
-                  // このボタンは消えるため、入った先へ移す
-                  roleInput.current?.focus();
-                }}
-              >
-                メモに「{suggestion}」を入れる
-              </button>
-              <span className="hint">
-                登録済みの兄弟姉妹の生年月日から数えた候補です。登録していない人がいれば、違うことがあります。
-              </span>
-            </p>
-          )}
-          {LONG_FIELDS.map(({ key, label, hint }) => (
-            <label key={key} className="field full">
-              {label}
-              <textarea
-                rows={2}
-                value={person[key]}
-                placeholder={hint}
-                onChange={(e) => change({ [key]: e.target.value })}
+          <div className="more-toggle full">
+            <button
+              type="button"
+              aria-expanded={moreShown}
+              onClick={() => setMoreShown(!moreShown)}
+            >
+              詳しく入力
+            </button>
+            {!moreShown && hasMoreFields(person) && (
+              <span className="more-filled">入力あり</span>
+            )}
+            <span className="hint">旧姓・写真・時代・職業・メモなど</span>
+          </div>
+          {moreShown && (
+            <>
+              <label className="field">
+                旧姓
+                <input
+                  value={person.maidenName}
+                  onChange={(e) => change({ maidenName: e.target.value })}
+                  autoComplete="off"
+                />
+              </label>
+              <p className="hint">旧姓は、カードには出ず、詳細だけに出ます。</p>
+              <PhotoField
+                person={person}
+                onOpen={setCropping}
+                onRemove={() => change({ photoData: "" })}
               />
-            </label>
-          ))}
+              {SHORT_FIELDS.map(shortField)}
+              {eras.length > 0 && (
+                <p className="suggestion full">
+                  {eras.map((era) => (
+                    <button
+                      key={era}
+                      type="button"
+                      onClick={() => {
+                        change({ era });
+                        // このボタンは消えるため、入った先へ移す
+                        eraInput.current?.focus();
+                      }}
+                    >
+                      時代に「{era}」を入れる
+                    </button>
+                  ))}
+                  <span className="hint">
+                    生年月日などから出した候補です。主に生きた時代を選んでください。
+                  </span>
+                </p>
+              )}
+              {suggestion && !person.role.includes(suggestion) && (
+                <p className="suggestion full">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // 書いてある内容は消さずに、後ろへ足す
+                      change({
+                        role: [person.role.trim(), suggestion]
+                          .filter(Boolean)
+                          .join("、"),
+                      });
+                      // このボタンは消えるため、入った先へ移す
+                      roleInput.current?.focus();
+                    }}
+                  >
+                    メモに「{suggestion}」を入れる
+                  </button>
+                  <span className="hint">
+                    登録済みの兄弟姉妹の生年月日から数えた候補です。登録していない人がいれば、違うことがあります。
+                  </span>
+                </p>
+              )}
+              {LONG_FIELDS.map(({ key, label, hint }) => (
+                <label key={key} className="field full">
+                  {label}
+                  <textarea
+                    rows={2}
+                    value={person[key]}
+                    placeholder={hint}
+                    onChange={(e) => change({ [key]: e.target.value })}
+                  />
+                </label>
+              ))}
+            </>
+          )}
         </div>
         <div className="form-footer">
           <p className="error" role="alert">
