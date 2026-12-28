@@ -20,7 +20,9 @@ import {
   type LifeStatus,
   type Person,
 } from "../domain/types";
+import { suggestEras } from "../domain/wareki";
 import { useUnsavedInput } from "../state/unsavedInput";
+import { DateField } from "./DateField";
 import { displayName } from "./displayName";
 import { DiscardDialog, LeftoverDeathDialog } from "./EditDialogs";
 import { Modal } from "./Modal";
@@ -34,6 +36,8 @@ type TextField = Exclude<
   | "familyName"
   | "givenName"
   | "gender"
+  | "birth"
+  | "death"
   | "lifeStatus"
   | "photoData"
 >;
@@ -44,16 +48,11 @@ interface Field {
   hint?: string;
 }
 
-const BIRTH_FIELD: Field = {
-  key: "birth",
-  label: "生年月日",
-  hint: "例: 1960-06-15、昭和35年ごろ",
+const DATE_FIELDS = {
+  birth: { label: "生年月日", hint: "例: 昭和35年ごろ、明治3年4月" },
+  death: { label: "没年月日", hint: "例: 平成10年ごろ、明治3年4月" },
 };
-const DEATH_FIELD: Field = {
-  key: "death",
-  label: "没年月日",
-  hint: "例: 1998-11-23、平成10年ごろ",
-};
+type DateKey = keyof typeof DATE_FIELDS;
 const SHORT_FIELDS: Field[] = [
   { key: "era", label: "時代", hint: "例: 昭和（主に生きた時代）" },
   { key: "job", label: "職業" },
@@ -93,14 +92,23 @@ export function PersonDialog({
   const [confirmingDeath, setConfirmingDeath] = useState(false);
   /** 没年月日の欄を出すか。入力中に欄が消えないよう、区分を変えたときだけ決め直す */
   const [deathShown, setDeathShown] = useState(() => showsDeath(initial));
+  /** 日付が、このままでは保存できない理由 */
+  const [dateErrors, setDateErrors] = useState<Record<DateKey, string | null>>({
+    birth: null,
+    death: null,
+  });
   const nameInput = useRef<HTMLInputElement>(null);
   const roleInput = useRef<HTMLInputElement>(null);
+  const eraInput = useRef<HTMLInputElement>(null);
 
   const dirty = (Object.keys(person) as (keyof Person)[]).some(
     (key) => person[key] !== initial[key],
   );
   useUnsavedInput(dirty || cropping !== null);
   const suggestion = suggestBirthOrderRole(data, person);
+  const eras = person.era.trim()
+    ? []
+    : suggestEras(person.birth, person.death, new Date());
   const mismatched = hasNameMismatch(person);
   /** 分けて入力されていない名前か、食い違っている名前を、姓と名に分けた候補 */
   const split = mismatched || isUnsplit(person) ? splitName(person.name) : null;
@@ -131,6 +139,12 @@ export function PersonDialog({
     if (!person.name.trim()) {
       setError("姓か名を入力してください。");
       nameInput.current?.focus();
+      return;
+    }
+    for (const key of ["birth", "death"] as const) {
+      if (!dateErrors[key]) continue;
+      setError(`${DATE_FIELDS[key].label}: ${dateErrors[key]}`);
+      document.getElementById(`person-${key}-year`)?.focus();
       return;
     }
     // 変更がなければ、もともと食い違っているデータでも、そのまま閉じる
@@ -168,13 +182,29 @@ export function PersonDialog({
     <label key={key} className={key === "role" ? "field full" : "field"}>
       {label}
       <input
-        ref={key === "role" ? roleInput : undefined}
+        ref={
+          key === "role" ? roleInput : key === "era" ? eraInput : undefined
+        }
         value={person[key]}
         placeholder={hint}
         onChange={(e) => change({ [key]: e.target.value })}
         autoComplete="off"
       />
     </label>
+  );
+
+  const dateField = (key: DateKey) => (
+    <DateField
+      key={key}
+      label={DATE_FIELDS[key].label}
+      yearId={`person-${key}-year`}
+      initial={person[key]}
+      freeHint={DATE_FIELDS[key].hint}
+      onChange={(value, reason) => {
+        change({ [key]: value });
+        setDateErrors({ ...dateErrors, [key]: reason });
+      }}
+    />
   );
 
   return (
@@ -265,7 +295,7 @@ export function PersonDialog({
             onOpen={setCropping}
             onRemove={() => change({ photoData: "" })}
           />
-          {shortField(BIRTH_FIELD)}
+          {dateField("birth")}
           <label className="field">
             存命・没
             <select
@@ -279,7 +309,7 @@ export function PersonDialog({
               ))}
             </select>
           </label>
-          {deathShown && shortField(DEATH_FIELD)}
+          {deathShown && dateField("death")}
           {hasLeftoverDeath(person) && (
             <p className="caution full" role="status">
               存命・没の区分が「没」ではありませんが、没年月日が入力されています。
@@ -291,6 +321,26 @@ export function PersonDialog({
             </p>
           )}
           {SHORT_FIELDS.map(shortField)}
+          {eras.length > 0 && (
+            <p className="suggestion full">
+              {eras.map((era) => (
+                <button
+                  key={era}
+                  type="button"
+                  onClick={() => {
+                    change({ era });
+                    // このボタンは消えるため、入った先へ移す
+                    eraInput.current?.focus();
+                  }}
+                >
+                  時代に「{era}」を入れる
+                </button>
+              ))}
+              <span className="hint">
+                生年月日などから出した候補です。主に生きた時代を選んでください。
+              </span>
+            </p>
+          )}
           {suggestion && !person.role.includes(suggestion) && (
             <p className="suggestion full">
               <button

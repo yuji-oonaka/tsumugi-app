@@ -5,7 +5,7 @@ import { getRelatives } from "../domain/relatives";
 import { computeTreeLayout } from "../layout/computeTreeLayout";
 import licenses from "../licenses/viewer.txt?raw";
 import { displayName } from "../ui/displayName";
-import { PERSON_FIELDS } from "../ui/personFields";
+import { fieldText, PERSON_FIELDS } from "../ui/personFields";
 import { hasPhoto } from "../ui/Portrait";
 import { RELATIVE_ROLE_LABELS } from "../ui/relationLabels";
 import { TreeLegend, TreeView } from "../ui/TreeView";
@@ -100,7 +100,7 @@ export function StaticFamily({ family }: { family: PublicFamily }) {
                   ({ key, label }) => (
                     <div key={key}>
                       <dt>{label}</dt>
-                      <dd>{person[key]}</dd>
+                      <dd>{fieldText(person, key)}</dd>
                     </div>
                   ),
                 )}

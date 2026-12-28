@@ -2,7 +2,7 @@ import { getKinships } from "../domain/kinship";
 import { showsDeath } from "../domain/lifeStatus";
 import type { FamilyData, Person, Relation } from "../domain/types";
 import { displayName } from "./displayName";
-import { PERSON_FIELDS } from "./personFields";
+import { fieldText, PERSON_FIELDS } from "./personFields";
 import { hasPhoto, Portrait } from "./Portrait";
 import { RelativeList } from "./RelativeList";
 
@@ -76,7 +76,7 @@ export function PersonDetail({
           <div key={key}>
             <dt>{label}</dt>
             <dd className={person[key] ? undefined : "blank"}>
-              {person[key] || "未登録"}
+              {fieldText(person, key) || "未登録"}
             </dd>
           </div>
         ))}

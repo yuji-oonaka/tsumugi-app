@@ -1,8 +1,12 @@
 import type { PublicField } from "../domain/publicFamily";
+import type { Person } from "../domain/types";
+import { withWareki } from "../domain/wareki";
+
+type PersonFieldKey = Exclude<PublicField, "relationNote">;
 
 /** 詳細に表示する項目 */
 export const PERSON_FIELDS: {
-  key: Exclude<PublicField, "relationNote">;
+  key: PersonFieldKey;
   label: string;
 }[] = [
   { key: "maidenName", label: "旧姓" },
@@ -16,3 +20,7 @@ export const PERSON_FIELDS: {
   { key: "trait", label: "個性・特徴" },
   { key: "photoNote", label: "写真メモ" },
 ];
+
+/** 詳細に出す内容。西暦の日付には和暦を添える */
+export const fieldText = (person: Person, key: PersonFieldKey) =>
+  key === "birth" || key === "death" ? withWareki(person[key]) : person[key];

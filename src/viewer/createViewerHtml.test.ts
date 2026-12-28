@@ -65,7 +65,9 @@ describe("createViewerHtml", () => {
     expect(status).not.toMatch(/没年月日|1998-11-23/);
 
     const death = write(["death"]);
-    expect(death).toContain("<dt>没年月日</dt><dd>1998-11-23</dd>");
+    expect(death).toContain(
+      "<dt>没年月日</dt><dd>1998-11-23（平成10年11月23日）</dd>",
+    );
     expect(death).not.toContain("存命");
   });
 
