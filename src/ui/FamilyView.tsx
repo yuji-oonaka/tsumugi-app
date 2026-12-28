@@ -81,6 +81,9 @@ export function FamilyView({
         kinships={kinships}
         selectedId={selectedId}
         onSelect={onSelect}
+        onSetTop={(id) => {
+          if (id !== topId) onSetTop(id);
+        }}
         cardActions={cardActions}
         zoomable={zoomable}
       />

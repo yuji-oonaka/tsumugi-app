@@ -21,6 +21,8 @@ export interface PersonDetailProps {
   editActions?: DetailEditActions;
   /** 登録されていない項目を、行ごと隠す */
   hideBlank?: boolean;
+  /** カードのダブルクリックでも中心の人を変えられることを示す */
+  showsDoubleClickHint?: boolean;
   onSelect: (id: string) => void;
   onSetTop: () => void;
 }
@@ -32,6 +34,7 @@ export function PersonDetail({
   topId,
   editActions,
   hideBlank = false,
+  showsDoubleClickHint = false,
   onSelect,
   onSetTop,
 }: PersonDetailProps) {
@@ -60,6 +63,9 @@ export function PersonDetail({
       <button type="button" disabled={isTop} onClick={onSetTop}>
         {isTop ? "この人が中心です" : "この人を中心にする"}
       </button>
+      {showsDoubleClickHint && !isTop && (
+        <p className="hint">カードのダブルクリックでも変えられます。</p>
+      )}
       {editActions && (
         <div className="drawer-edit">
           <button type="button" onClick={editActions.onEdit}>

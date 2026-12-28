@@ -30,6 +30,7 @@ interface ToolbarProps {
 
 export function Toolbar(props: ToolbarProps) {
   const { people, mode, topId, isSample, locked, undoLabel } = props;
+  const message = isSample ? "" : props.message;
   return (
     <header className="toolbar">
       <h1>つむぎ</h1>
@@ -69,7 +70,7 @@ export function Toolbar(props: ToolbarProps) {
             <button type="button" onClick={props.onChangePassword}>
               パスワード変更
             </button>
-            <button type="button" className="primary" onClick={props.onLock}>
+            <button type="button" onClick={props.onLock}>
               ロックする
             </button>
           </>
@@ -85,51 +86,68 @@ export function Toolbar(props: ToolbarProps) {
         </div>
       )}
       {!locked && (
-        <div className="sub-bar">
-          <button
-            type="button"
-            // サンプルの裏にある、見えていない家系図を空にしないようにする
-            disabled={isSample || people.length === 0}
-            onClick={props.onNewFamily}
+        <div className="edit-bar">
+          <div className="tool-group" role="group" aria-label="編集">
+            <button
+              type="button"
+              className="primary"
+              disabled={isSample}
+              onClick={props.onAddPerson}
+            >
+              人物を追加
+            </button>
+            <button
+              type="button"
+              disabled={isSample || undoLabel === null}
+              title={undoLabel ? `${undoLabel}を元に戻す（Ctrl+Z）` : undefined}
+              onClick={props.onUndo}
+            >
+              元に戻す
+            </button>
+          </div>
+          <div className="tool-group" role="group" aria-label="保存・書き出し">
+            <button
+              type="button"
+              disabled={isSample || people.length === 0}
+              onClick={() => props.onExport("json")}
+            >
+              バックアップを保存
+            </button>
+            <button
+              type="button"
+              disabled={isSample || people.length === 0}
+              onClick={props.onExportHtml}
+            >
+              閲覧専用HTMLを書き出す
+            </button>
+            <button
+              type="button"
+              disabled={isSample || people.length === 0}
+              onClick={() => props.onExport("csv")}
+            >
+              CSVを書き出す
+            </button>
+          </div>
+          <span className="save-message" role="status" title={message}>
+            {message}
+          </span>
+          <div
+            className="tool-group quiet"
+            role="group"
+            aria-label="ファイル操作"
           >
-            新規作成
-          </button>
-          <button type="button" onClick={props.onImport}>
-            家系図ファイルを開く
-          </button>
-          <button type="button" disabled={isSample} onClick={props.onAddPerson}>
-            人物を追加
-          </button>
-          <button
-            type="button"
-            disabled={isSample || people.length === 0}
-            onClick={() => props.onExport("json")}
-          >
-            バックアップを保存
-          </button>
-          <button
-            type="button"
-            disabled={isSample || people.length === 0}
-            onClick={props.onExportHtml}
-          >
-            閲覧専用HTMLを書き出す
-          </button>
-          <button
-            type="button"
-            disabled={isSample || people.length === 0}
-            onClick={() => props.onExport("csv")}
-          >
-            CSVを書き出す
-          </button>
-          <button
-            type="button"
-            disabled={isSample || undoLabel === null}
-            title={undoLabel ? `${undoLabel}を元に戻す（Ctrl+Z）` : undefined}
-            onClick={props.onUndo}
-          >
-            元に戻す
-          </button>
-          <span role="status">{!isSample && props.message}</span>
+            <button type="button" onClick={props.onImport}>
+              家系図ファイルを開く
+            </button>
+            <button
+              type="button"
+              // サンプルの裏にある、見えていない家系図を空にしないようにする
+              disabled={isSample || people.length === 0}
+              onClick={props.onNewFamily}
+            >
+              新規作成
+            </button>
+          </div>
         </div>
       )}
     </header>

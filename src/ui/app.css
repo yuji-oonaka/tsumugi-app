@@ -187,6 +187,57 @@ button.danger:not(:disabled):hover {
   flex-basis: 100%;
 }
 
+/* 編集・保存と書き出し・ファイル操作の3つのまとまり */
+.edit-bar,
+.tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.edit-bar {
+  flex-basis: 100%;
+  /* 長い表示に押し広げられないようにする */
+  min-width: 0;
+  gap: 8px 14px;
+}
+
+.tool-group + .tool-group {
+  padding-left: 14px;
+  border-left: 1px solid var(--rule);
+}
+
+/* 表示が出ても、ボタンの位置を動かさない */
+.save-message {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-group.quiet {
+  margin-left: auto;
+}
+
+.tool-group.quiet button {
+  color: var(--ink-soft);
+  background: none;
+  border-color: transparent;
+}
+
+.tool-group.quiet button:disabled {
+  opacity: 0.55;
+}
+
+.tool-group.quiet button:not(:disabled):hover {
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
 .notice {
   display: flex;
   gap: 16px;

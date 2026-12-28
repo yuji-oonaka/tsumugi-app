@@ -265,6 +265,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
                     }
                     onSelect={select}
                     onSetTop={() => setTop(selected.id)}
+                    showsDoubleClickHint
                   />
                 ) : (
                   <p className="hint">

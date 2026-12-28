@@ -10,6 +10,7 @@ import {
 import { displayName } from "./displayName";
 import { Portrait } from "./Portrait";
 import { RELATION_TYPE_LABELS } from "./relationLabels";
+import { useCardDoubleClick } from "./useCardDoubleClick";
 import { ZoomFrame } from "./ZoomFrame";
 
 /** 本人の段の帯が、カードの上下にはみ出す高さ */
@@ -79,6 +80,8 @@ interface TreeViewProps {
   kinships: ReadonlyMap<string, Kinship>;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** カードをダブルクリックしたとき */
+  onSetTop?: (id: string) => void;
   /** カードに重ねて出す編集の操作。渡さなければ、見るだけの図になる */
   cardActions?: CardActions;
   /** 拡大・縮小できるようにする */
@@ -93,12 +96,14 @@ export function TreeView({
   kinships,
   selectedId,
   onSelect,
+  onSetTop,
   cardActions,
   zoomable = false,
 }: TreeViewProps) {
   const personById = new Map(people.map((p) => [p.id, p]));
   const { nodes, connectors, width, height } = layout;
   const registerCard = useFollowCards(mode, topId, selectedId);
+  const noteClick = useCardDoubleClick(onSetTop);
   const topY = nodes.find(({ id }) => id === topId)?.y;
   /** 本人の段より上（下）に、先祖（子孫）がいるか。つながりのない人だけの段には目印を付けない */
   const hasKin = (kind: "ancestor" | "descendant") =>
@@ -159,7 +164,10 @@ export function TreeView({
               className={kinship ? `card ${kinship.kind}` : "card"}
               title={displayName(person)}
               aria-pressed={id === selectedId}
-              onClick={() => onSelect(id)}
+              onClick={(e) => {
+                noteClick(id, e);
+                onSelect(id);
+              }}
             >
               {kinship && <span className="card-mark">{kinship.label}</span>}
               <Portrait person={person} />
