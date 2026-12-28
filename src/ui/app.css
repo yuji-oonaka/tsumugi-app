@@ -957,6 +957,29 @@ dialog h2 {
   min-width: 0;
 }
 
+/* 切り替えて隠すことのある、入力欄のまとまり */
+.form-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.form-part[hidden] {
+  display: none;
+}
+
+.parent-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px 24px;
+}
+
+.parent-pair h3 {
+  font-size: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
 .name-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

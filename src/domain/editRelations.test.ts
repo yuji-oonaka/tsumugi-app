@@ -81,7 +81,7 @@ describe("関係の追加・編集・削除", () => {
         ...toNewRelation(parentId, "child", child.id, false),
         note: "メモ",
       })),
-      child,
+      [child],
     );
     expect(added.people).toHaveLength(3);
     expect(added.relations.slice(2)).toMatchObject([

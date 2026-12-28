@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { checkNewRelation } from "../domain/checkNewRelation";
-import { createPerson } from "../domain/editPeople";
 import {
   addRelations,
   removeRelation,
@@ -8,12 +7,21 @@ import {
   updateRelationNote,
   type RelativeRole,
 } from "../domain/editRelations";
-import { composeName } from "../domain/personName";
+import { planParents } from "../domain/planParents";
 import { getRelatives } from "../domain/relatives";
-import type { FamilyData, Person, Relation } from "../domain/types";
+import type { FamilyData, Gender, Person, Relation } from "../domain/types";
 import { useUnsavedInput } from "../state/unsavedInput";
+import { Choice } from "./Choice";
 import { displayName } from "./displayName";
 import { Modal } from "./Modal";
+import {
+  emptyPick,
+  findPickProblem,
+  isPickDirty,
+  PersonPicker,
+  readPick,
+  type PersonPick,
+} from "./PersonPicker";
 import { RELATION_TYPE_LABELS, RELATIVE_ROLE_LABELS } from "./relationLabels";
 
 /** 変更を1つの操作として保存する。失敗したら例外を投げる */
@@ -40,38 +48,11 @@ function useSaving(onSaved: () => void) {
   return { saving, error, run };
 }
 
-interface ChoiceProps<T extends string> {
-  legend: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}
-
-function Choice<T extends string>({
-  legend,
-  options,
-  value,
-  onChange,
-}: ChoiceProps<T>) {
-  return (
-    <fieldset className="choice">
-      <legend>{legend}</legend>
-      {options.map((option) => (
-        <label key={option.value}>
-          <input
-            type="radio"
-            name={legend}
-            checked={option.value === value}
-            onChange={() => onChange(option.value)}
-          />
-          {option.label}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
+/** 相手の立場。「父と母」は2人をまとめて追加する */
+type AddRole = RelativeRole | "parents";
 const ROLES: RelativeRole[] = ["parent", "child", "spouse", "sibling"];
+
+const CHECK_LABELS = { father: "父", mother: "母", spouse: "父と母の関係" };
 
 interface AddRelationDialogProps {
   person: Person;
@@ -87,89 +68,170 @@ export function AddRelationDialog({
   onClose,
 }: AddRelationDialogProps) {
   const others = data.people.filter((p) => p.id !== person.id);
-  const [role, setRole] = useState<RelativeRole>("parent");
-  const [line, setLine] = useState<"birth" | "adopted">("birth");
-  const [target, setTarget] = useState<"existing" | "new">(
-    others.length > 0 ? "existing" : "new",
+  const canAddParents =
+    getRelatives(data.relations, person.id).parents.length === 0;
+  const [role, setRole] = useState<AddRole>(
+    canAddParents ? "parents" : "parent",
   );
-  const [otherId, setOtherId] = useState("");
-  const [newParts, setNewParts] = useState({ familyName: "", givenName: "" });
-  const newName = composeName(newParts);
+  const [line, setLine] = useState<"birth" | "adopted">("birth");
+  const [other, setOther] = useState(() =>
+    emptyPick(others.length > 0 ? "existing" : "new"),
+  );
+  const [father, setFather] = useState(() => emptyPick("new"));
+  const [mother, setMother] = useState(() => emptyPick("new"));
+  /** 父と母を配偶者として結ぶ */
+  const [marry, setMarry] = useState<"yes" | "no">("yes");
   /** 子を追加するとき、もう1人の親にする配偶者。空なら登録しない */
   const [chosenSpouseId, setChosenSpouseId] = useState("");
   const [note, setNote] = useState("");
-  useUnsavedInput(otherId !== "" || newName !== "" || note.trim() !== "");
+  /** 入力を直さないと追加できない理由。直し始めたら消す */
+  const [problem, setProblem] = useState<string | null>(null);
+  useUnsavedInput(
+    [other, father, mother].some(isPickDirty) || note.trim() !== "",
+  );
   const { saving, error, run } = useSaving(onClose);
 
-  const isNew = target === "new";
+  const adopted = line === "adopted";
+  const isParents = role === "parents";
+  /** 直すところがあれば、理由を示してその欄へ移す */
+  const showProblem = (picks: [id: string, name: string, pick: PersonPick][]) => {
+    for (const [id, name, pick] of picks) {
+      const found = findPickProblem(pick);
+      if (!found) continue;
+      setProblem(`${name}${found.message}`);
+      document.getElementById(`${id}-${found.field}`)?.focus();
+      return true;
+    }
+    return false;
+  };
+  const changePick = (set: (pick: PersonPick) => void) => (pick: PersonPick) => {
+    set(pick);
+    setProblem(null);
+  };
+
+  // 父と母をまとめて追加するとき
+  const newParent = (pick: PersonPick, gender: Gender) => {
+    const parent = readPick(pick, others);
+    return parent && pick.target === "new" ? { ...parent, gender } : parent;
+  };
+  const fatherPerson = newParent(father, "男性");
+  const motherPerson = newParent(mother, "女性");
+  const plan = planParents(data, person.id, fatherPerson, motherPerson, {
+    adopted,
+    marry: marry === "yes",
+  });
+  /** もう片方で選んだ人は、候補に出さない */
+  const optionsExcept = (pick: PersonPick) =>
+    others.filter((p) => pick.target === "new" || p.id !== pick.otherId);
+
+  // 1人だけ追加するとき
+  const singleRole: RelativeRole = isParents ? "parent" : role;
+  const isNew = other.target === "new";
   const spouses =
-    role === "child"
+    singleRole === "child"
       ? getRelatives(data.relations, person.id).spouses.flatMap((id) =>
           // 子に選んだ本人は、親の候補にしない
-          others.filter((p) => p.id === id && (isNew || id !== otherId)),
+          others.filter((p) => p.id === id && (isNew || id !== other.otherId)),
         )
       : [];
   const coParent = spouses.find((p) => p.id === chosenSpouseId);
   /** 追加する関係の、相手ではない側の人。配偶者も親にするときは2人になる */
   const subjects = coParent ? [person, coParent] : [person];
   const toRelation = (subject: Person, id: string) =>
-    toNewRelation(subject.id, role, id, line === "adopted");
+    toNewRelation(subject.id, singleRole, id, adopted);
+  const otherPerson = readPick(other, others);
 
-  const checks =
-    !isNew && otherId
+  const checks = isParents
+    ? plan.checks.map(({ target, result }) => ({
+        prefix: `${CHECK_LABELS[target]}: `,
+        result,
+      }))
+    : !isNew && otherPerson
       ? subjects.map((subject) => ({
-          name: displayName(subject),
-          result: checkNewRelation(data, toRelation(subject, otherId)),
+          // 2人分を調べたときだけ、どちらの話かを示す
+          prefix: coParent ? `「${displayName(subject)}」との関係: ` : "",
+          result: checkNewRelation(data, toRelation(subject, otherPerson.id)),
         }))
       : [];
-  const ready = isNew
-    ? newName !== ""
-    : checks.length > 0 && checks.every((c) => c.result.status !== "blocked");
+  const hasInput = isParents
+    ? // 生年月日だけのときも、足りないものを知らせられるようにする
+      [fatherPerson, motherPerson].some(Boolean) ||
+      [father, mother].some((pick) => findPickProblem(pick) !== null)
+    : otherPerson !== null;
+  const ready =
+    hasInput &&
+    !(isParents && plan.samePerson) &&
+    checks.every((c) => c.result.status !== "blocked");
   const hasWarning = checks.some((c) => c.result.status === "warning");
-  /** 2人分を調べたときだけ、どちらの話かを示す */
-  const prefix = (name: string) => (coParent ? `「${name}」との関係: ` : "");
 
-  const submit = () => {
-    if (!ready) return;
-    const created = isNew
-      ? {
-          ...createPerson(),
-          name: newName,
-          familyName: newParts.familyName.trim(),
-          givenName: newParts.givenName.trim(),
-        }
-      : undefined;
-    const other = created ?? others.find((p) => p.id === otherId)!;
+  const submitParents = () => {
+    if (
+      showProblem([
+        ["father", "父の", father],
+        ["mother", "母の", mother],
+      ])
+    ) {
+      return;
+    }
+    const added = [fatherPerson && "父", motherPerson && "母"]
+      .filter(Boolean)
+      .join("・");
+    void run(() =>
+      onApply(`「${displayName(person)}」の${added}の追加`, (current) =>
+        addRelations(
+          current,
+          plan.relations.map((relation) => ({ ...relation, note: "" })),
+          plan.people,
+        ),
+      ),
+    );
+  };
+  const submitOne = (selected: Person) => {
+    if (showProblem([["other", "", other]])) return;
     const relations = subjects.map((subject) => ({
-      ...toRelation(subject, other.id),
+      ...toRelation(subject, selected.id),
       note: note.trim(),
     }));
-    const names = `${[...subjects, other]
+    const names = `${[...subjects, selected]
       .map((p) => `「${displayName(p)}」`)
       .join("と")}の関係`;
     void run(() =>
-      onApply(created ? `${names}と人物の追加` : `${names}の追加`, (current) =>
-        addRelations(current, relations, created),
+      onApply(isNew ? `${names}と人物の追加` : `${names}の追加`, (current) =>
+        addRelations(current, relations, isNew ? [selected] : []),
       ),
     );
+  };
+  const submit = () => {
+    if (!ready || saving) return;
+    if (isParents) submitParents();
+    else if (otherPerson) submitOne(otherPerson);
   };
 
   return (
     <Modal
       title={`「${displayName(person)}」の関係を追加`}
+      wide={isParents}
       onClose={onClose}
       onSubmit={submit}
     >
-      <Choice
+      <Choice<AddRole>
         legend="相手はこの人の"
-        options={ROLES.map((value) => ({
-          value,
-          label: RELATIVE_ROLE_LABELS[value],
-        }))}
+        options={[
+          ...(canAddParents
+            ? [{ value: "parents" as const, label: "父と母" }]
+            : []),
+          ...ROLES.map((value) => ({
+            value,
+            label: RELATIVE_ROLE_LABELS[value],
+          })),
+        ]}
         value={role}
-        onChange={setRole}
+        onChange={(next) => {
+          setRole(next);
+          setProblem(null);
+        }}
       />
-      {(role === "parent" || role === "child") && (
+      {(isParents || role === "parent" || role === "child") && (
         <Choice
           legend="親子の種類"
           options={[
@@ -185,88 +247,96 @@ export function AddRelationDialog({
           親が登録されていれば、同じ親の子にすると自動で兄弟姉妹になります。親がわからないときに使ってください。
         </p>
       )}
-      {others.length > 0 && (
-        <Choice
-          legend="相手"
-          options={[
-            { value: "existing", label: "登録済みの人" },
-            { value: "new", label: "新しい人" },
-          ]}
-          value={target}
-          onChange={setTarget}
+
+      {/* 立場を選び直しても入力が残るよう、消さずに隠す */}
+      <div className="form-part" hidden={!isParents}>
+        <p className="hint">片方だけでも追加できます。</p>
+        <div className="parent-pair">
+          <section className="form-part" aria-label="父">
+            <h3>父</h3>
+            <PersonPicker
+              id="father"
+              pick={father}
+              others={optionsExcept(mother)}
+              onChange={changePick(setFather)}
+            />
+          </section>
+          <section className="form-part" aria-label="母">
+            <h3>母</h3>
+            <PersonPicker
+              id="mother"
+              pick={mother}
+              others={optionsExcept(father)}
+              onChange={changePick(setMother)}
+            />
+          </section>
+        </div>
+        {plan.samePerson && (
+          <p className="error" role="alert">
+            父と母に、同じ人は選べません。
+          </p>
+        )}
+        {plan.alreadySpouses ? (
+          <p className="hint">2人は、すでに配偶者として登録されています。</p>
+        ) : (
+          fatherPerson &&
+          motherPerson &&
+          !plan.samePerson && (
+            <Choice
+              legend="2人を配偶者として"
+              options={[
+                { value: "yes", label: "結ぶ" },
+                { value: "no", label: "結ばない" },
+              ]}
+              value={marry}
+              onChange={setMarry}
+            />
+          )
+        )}
+      </div>
+
+      <div className="form-part" hidden={isParents}>
+        <PersonPicker
+          id="other"
+          pick={other}
+          others={others}
+          onChange={changePick(setOther)}
         />
-      )}
-      {isNew ? (
-        <fieldset className="name-pair">
-          <legend>新しい人の名前（姓か名だけでも可）</legend>
-          <label className="field">
-            姓
-            <input
-              value={newParts.familyName}
-              onChange={(e) =>
-                setNewParts({ ...newParts, familyName: e.target.value })
-              }
-              autoComplete="off"
-            />
-          </label>
-          <label className="field">
-            名
-            <input
-              value={newParts.givenName}
-              onChange={(e) =>
-                setNewParts({ ...newParts, givenName: e.target.value })
-              }
-              autoComplete="off"
-            />
-          </label>
-        </fieldset>
-      ) : (
+        {spouses.length > 0 && (
+          <Choice
+            legend="配偶者の子としても登録する"
+            options={[
+              { value: "", label: "登録しない" },
+              ...spouses.map((p) => ({ value: p.id, label: displayName(p) })),
+            ]}
+            value={coParent?.id ?? ""}
+            onChange={setChosenSpouseId}
+          />
+        )}
         <label className="field">
-          登録済みの人から選ぶ
-          <select value={otherId} onChange={(e) => setOtherId(e.target.value)}>
-            <option value="">選んでください</option>
-            {others.map((other) => (
-              <option key={other.id} value={other.id}>
-                {displayName(other)}
-                {other.role && `（${other.role}）`}
-              </option>
-            ))}
-          </select>
+          メモ（任意）
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            autoComplete="off"
+          />
         </label>
-      )}
-      {spouses.length > 0 && (
-        <Choice
-          legend="配偶者の子としても登録する"
-          options={[
-            { value: "", label: "登録しない" },
-            ...spouses.map((p) => ({ value: p.id, label: displayName(p) })),
-          ]}
-          value={coParent?.id ?? ""}
-          onChange={setChosenSpouseId}
-        />
-      )}
-      <label className="field">
-        メモ（任意）
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          autoComplete="off"
-        />
-      </label>
+      </div>
+
       {checks.map(
-        ({ name, result }) =>
+        ({ prefix, result }) =>
           result.status === "blocked" && (
-            <p key={name} className="error" role="alert">
-              {prefix(name)}
+            <p key={prefix} className="error" role="alert">
+              {prefix}
               {result.message}
             </p>
           ),
       )}
       {checks.map(
-        ({ name, result }) =>
+        ({ prefix, result }) =>
           result.status === "warning" && (
-            <p key={name} className="caution" role="alert">
-              {prefix(name)}この2人には、すでに別の関係（
+            <p key={prefix} className="caution" role="alert">
+              {prefix}この2人には、すでに別の関係（
               {result.existing
                 .map((r) => RELATION_TYPE_LABELS[r.type])
                 .join("・")}
@@ -274,16 +344,18 @@ export function AddRelationDialog({
             </p>
           ),
       )}
-      <p className="error" role="alert">
-        {error}
-      </p>
-      <div className="dialog-actions">
-        <button type="button" onClick={onClose}>
-          キャンセル
-        </button>
-        <button type="submit" className="primary" disabled={!ready || saving}>
-          {hasWarning ? "それでも追加する" : "追加する"}
-        </button>
+      <div className="form-footer">
+        <p className="error" role="alert">
+          {problem ?? error}
+        </p>
+        <div className="dialog-actions">
+          <button type="button" onClick={onClose}>
+            キャンセル
+          </button>
+          <button type="submit" className="primary" disabled={!ready || saving}>
+            {hasWarning ? "それでも追加する" : "追加する"}
+          </button>
+        </div>
       </div>
     </Modal>
   );
