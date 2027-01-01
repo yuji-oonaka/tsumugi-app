@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  CALENDARS,
   changeCalendar,
   convertWareki,
   EMPTY_DRAFT,
+  enterPart,
+  exampleYear,
   openDraft,
   parseWareki,
   readDraft,
@@ -100,6 +103,86 @@ describe("readDraft", () => {
   });
 });
 
+describe("月と日の直接入力", () => {
+  it("「4」と「04」を同じ値にする", () => {
+    expect(read("西暦", "1960", "4", "5").value).toBe("1960-04-05");
+    expect(read("西暦", "1960", "04", "05").value).toBe("1960-04-05");
+  });
+
+  it.each([
+    ["13", "", "month"],
+    ["0", "", "month"],
+    ["4月", "", "month"],
+    ["4", "32", "day"],
+    ["4", "00", "day"],
+    ["4", "31", "day"],
+    ["", "5", "month"],
+  ] as const)("%s月%s日は保存せず、直す欄を示す", (month, day, part) => {
+    const result = read("西暦", "1960", month, day);
+    expect(result.error).toBeTruthy();
+    expect(result.errorPart).toBe(part);
+  });
+
+  it("全角の数字を半角に直す", () => {
+    expect(enterPart(EMPTY_DRAFT, "year", "１９５５").draft.year).toBe("1955");
+    expect(enterPart(EMPTY_DRAFT, "day", "０４").draft.day).toBe("04");
+    expect(enterPart(draft("平成", ""), "year", "元").draft.year).toBe("元");
+  });
+
+  it("月を消しても、日は消さない", () => {
+    const next = enterPart(draft("西暦", "1960", "4", "5"), "month", "").draft;
+    expect(next).toMatchObject({ month: "", day: "5" });
+  });
+
+  it.each([
+    ["西暦", "year", "195", false],
+    ["西暦", "year", "1955", true],
+    ["西暦", "year", "１９５５", true],
+    ["西暦", "year", "1872", false],
+    ["西暦", "year", "1873", true],
+    ["昭和", "year", "5", false],
+    ["昭和", "year", "30", true],
+    ["平成", "year", "元", false],
+    ["西暦", "month", "1", false],
+    ["西暦", "month", "2", true],
+    ["西暦", "month", "0", false],
+    ["西暦", "month", "04", true],
+    ["西暦", "month", "12", true],
+    ["西暦", "month", "13", false],
+    ["西暦", "month", "00", false],
+    ["西暦", "day", "15", false],
+  ] as const)("%sの %s に「%s」: 次へ移る=%s", (calendar, part, text, moves) => {
+    expect(enterPart(draft(calendar, ""), part, text).advance).toBe(moves);
+  });
+
+  it.each(["1/", "1.", "1-", "１／", "１．", "1。", "1・", "1ー"])(
+    "区切りの「%s」で次へ移り、区切りは残さない",
+    (text) => {
+      const result = enterPart(EMPTY_DRAFT, "month", text);
+      expect(result.draft.month).toBe("1");
+      expect(result.advance).toBe(true);
+    },
+  );
+
+  it("区切りだけでは値を変えずに留まり、日からはどこへも移らない", () => {
+    const current = draft("西暦", "1955", "4");
+    expect(enterPart(current, "month", "/")).toEqual({
+      draft: current,
+      advance: false,
+    });
+    expect(enterPart(EMPTY_DRAFT, "day", "5/")).toMatchObject({
+      draft: { day: "5" },
+      advance: false,
+    });
+  });
+
+  it("年の例は、どの元号でもそのまま保存できる", () => {
+    for (const calendar of CALENDARS) {
+      expect(read(calendar, exampleYear(calendar)).error).toBeUndefined();
+    }
+  });
+});
+
 describe("changeCalendar", () => {
   it("西暦と元号の間では換算する", () => {
     expect(changeCalendar(draft("西暦", "1960", "6"), "昭和")).toMatchObject({
@@ -124,7 +207,7 @@ describe("changeCalendar", () => {
 });
 
 describe("登録済みの日付", () => {
-  it("選択式で表せる西暦だけを、選択式で開く", () => {
+  it("年月日で表せる西暦だけを、年月日の欄で開く", () => {
     expect(openDraft("")).toEqual(EMPTY_DRAFT);
     expect(openDraft("1960年6月")).toEqual(draft("西暦", "1960", "6"));
     expect(openDraft("1850")).toEqual(draft("西暦", "1850"));

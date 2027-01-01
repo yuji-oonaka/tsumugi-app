@@ -90,6 +90,17 @@ button.danger:not(:disabled):hover {
   outline-offset: 2px;
 }
 
+/* 今どの欄に入力しているかを、はっきり示す */
+:is(
+    select,
+    textarea,
+    input:not([type="radio"], [type="checkbox"], [type="range"], [type="file"])
+  ):focus {
+  background: var(--indigo-pale);
+  outline: 3px solid var(--indigo);
+  outline-offset: -1px;
+}
+
 .app {
   display: flex;
   flex-direction: column;
@@ -1000,7 +1011,11 @@ dialog h2 {
 }
 
 .date-row .date-year {
-  width: 5em;
+  width: 6em;
+}
+
+.date-row .date-part {
+  width: 4.5em;
 }
 
 .date-row .date-text {

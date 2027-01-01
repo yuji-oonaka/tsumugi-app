@@ -18,7 +18,7 @@ import {
 export const CALENDARS = ["西暦", ...ERA_NAMES] as const;
 export type Calendar = "西暦" | EraName;
 
-/** 選択式で入力中の日付。月日は、選んでいなければ空 */
+/** 年月日で入力中の日付。月日は、わからなければ空 */
 export interface DateDraft {
   calendar: Calendar;
   year: string;
@@ -31,11 +31,15 @@ export interface DateDraft {
   westernYear?: number;
 }
 
+export type DatePart = "year" | "month" | "day";
+
 export interface DraftResult {
   /** 保存する値。error があるときは、入力中の内容を表す文字 */
   value: string;
   /** 保存できない理由 */
   error?: string;
+  /** error を直す欄 */
+  errorPart?: DatePart;
   /** 保存はできるが、知らせること */
   notice?: string;
   /** 西暦と和暦の両方で示した結果 */
@@ -56,12 +60,57 @@ function readYear(text: string): number | null {
   return /^\d{1,4}$/.test(year) ? Number(year) : null;
 }
 
+/** テンキーで打てる区切り。かな入力では「ー」「。」「・」になる */
+const SEPARATORS = /[-/.ー−。・]+$/;
+
+/** 続きを打つ余地がなく、次の欄へ移ってよいか */
+function isPartComplete({ calendar }: DateDraft, part: DatePart, text: string) {
+  if (part === "day") return false;
+  if (part === "month") {
+    // 「1」は、10〜12月の途中かもしれない
+    return /^(\d{2}|[2-9])$/.test(text) && Number(text) >= 1 && Number(text) <= 12;
+  }
+  // 元号の1桁は、5年か50年台かわからない。1872年までは、月日を入れられない
+  return calendar === "西暦"
+    ? /^\d{4}$/.test(text) && Number(text) >= FIRST_CONVERTIBLE_YEAR
+    : /^\d{2}$/.test(text);
+}
+
+/**
+ * 年・月・日の欄に入力された文字を反映する。全角の数字は半角に直す。
+ * advance は、末尾に打ち足したときに、次の欄へ移ってよいか
+ */
+export function enterPart(
+  draft: DateDraft,
+  part: DatePart,
+  typed: string,
+): { draft: DateDraft; advance: boolean } {
+  const normalized = typed.normalize("NFKC").trim();
+  const text = normalized.replace(SEPARATORS, "");
+  // 「1955/」のように、自動で移った後に打った区切りで、移った先の数字を消さない
+  if (normalized && !text) return { draft, advance: false };
+  const separated = text !== normalized && part !== "day";
+  const next = { ...draft, [part]: text };
+  if (part === "year") next.westernYear = undefined;
+  return { draft: next, advance: separated || isPartComplete(draft, part, text) };
+}
+
+/** 年の欄に出す例。その元号にある年にする */
+export function exampleYear(calendar: Calendar): string {
+  if (calendar === "西暦") return "1955";
+  return (lastEraYear(findEra(calendar)) ?? 0) >= 30 ? "30" : "5";
+}
+
 const toParts = (year: number, { month, day }: DateDraft): DateParts =>
   !month
     ? [year]
     : !day
       ? [year, Number(month)]
       : [year, Number(month), Number(day)];
+
+/** 月か日の数字として読めるか */
+const isInRange = (text: string, last: number) =>
+  /^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= last;
 
 function draftText({ calendar, year, month, day }: DateDraft): string {
   const typed = year.normalize("NFKC").trim().replace(/年$/, "");
@@ -75,10 +124,13 @@ function draftText({ calendar, year, month, day }: DateDraft): string {
 
 /** 入力中の日付を調べ、保存する値にする */
 export function readDraft(draft: DateDraft): DraftResult {
-  const { calendar, month } = draft;
+  const { calendar, month, day } = draft;
   const value = draftText(draft);
   if (!value) return { value };
-  const fail = (error: string): DraftResult => ({ value, error });
+  const fail = (
+    error: string,
+    errorPart: DatePart = "year",
+  ): DraftResult => ({ value, error, errorPart });
 
   if (!draft.year.trim()) return fail("年を入力してください。");
   const typed = readYear(draft.year);
@@ -88,9 +140,10 @@ export function readDraft(draft: DateDraft): DraftResult {
   let year = typed;
   if (calendar === "西暦") {
     if (typed < 1000) return fail("西暦は4桁で入力してください。");
-    if (typed < FIRST_CONVERTIBLE_YEAR && month) {
+    if (typed < FIRST_CONVERTIBLE_YEAR && (month || day)) {
       return fail(
-        "1872年（明治5年）までは旧暦のため、選べるのは年だけです。月日は「自由に書く」で入力してください。",
+        "1872年（明治5年）までは旧暦のため、ここに入力できるのは年だけです。月日は「自由に書く」で入力してください。",
+        month ? "month" : "day",
       );
     }
   } else {
@@ -108,9 +161,18 @@ export function readDraft(draft: DateDraft): DraftResult {
     year = era.base + typed;
   }
 
+  if (month && !isInRange(month, 12)) {
+    return fail("月は1〜12の数字で入力してください。", "month");
+  }
+  if (day && !isInRange(day, 31)) {
+    return fail("日は1〜31の数字で入力してください。", "day");
+  }
+  if (day && !month) {
+    return fail("日を入れるときは、月も入力してください。", "month");
+  }
   const parts = toParts(year, draft);
   if (!isRealDate(parts)) {
-    return fail(`${formatWestern(parts)}は、カレンダーにない日付です。`);
+    return fail(`${formatWestern(parts)}は、カレンダーにない日付です。`, "day");
   }
   const saved = toWesternText(parts);
   const wareki = listWareki(parts).join("・");
@@ -176,7 +238,7 @@ const draftOf = (
   day: day ? String(day) : "",
 });
 
-/** 登録済みの値を選択式で開く。表せない書き方なら null（自由入力で開く） */
+/** 登録済みの値を年月日の欄で開く。表せない書き方なら null（自由入力で開く） */
 export function openDraft(value: string): DateDraft | null {
   if (!value.trim()) return EMPTY_DRAFT;
   const parts = parseWestern(value);

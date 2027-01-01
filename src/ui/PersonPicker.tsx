@@ -102,6 +102,7 @@ export function PersonPicker({
             <input
               id={`${id}-name`}
               value={pick.familyName}
+              placeholder="例: 山田"
               onChange={(e) => change({ familyName: e.target.value })}
               autoComplete="off"
             />
@@ -110,6 +111,7 @@ export function PersonPicker({
             名
             <input
               value={pick.givenName}
+              placeholder="例: 太郎"
               onChange={(e) => change({ givenName: e.target.value })}
               autoComplete="off"
             />

@@ -1,19 +1,22 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   CALENDARS,
   changeCalendar,
   convertWareki,
   EMPTY_DRAFT,
+  enterPart,
+  exampleYear,
   openDraft,
   parseWareki,
   readDraft,
   type Calendar,
   type DateDraft,
+  type DatePart,
 } from "../domain/dateDraft";
 
 interface DateFieldProps {
   label: string;
-  /** 年の欄のID。保存できないときに、ここへ移す */
+  /** 保存できないときに移す欄のID。ふだんは年、間違いがあればその欄に付ける */
   yearId: string;
   /** 開いたときの値。その後の入力は、この部品が持つ */
   initial: string;
@@ -22,10 +25,13 @@ interface DateFieldProps {
   onChange: (value: string, error: string | null) => void;
 }
 
-const numbers = (count: number) =>
-  Array.from({ length: count }, (_, i) => String(i + 1));
+const PARTS: { part: DatePart; unit: string; next?: DatePart }[] = [
+  { part: "year", unit: "年", next: "month" },
+  { part: "month", unit: "月", next: "day" },
+  { part: "day", unit: "日" },
+];
 
-/** 生年月日・没年月日の入力。選択式と自由入力を切り替えられる */
+/** 生年月日・没年月日の入力。年月日の数字と自由入力を切り替えられる */
 export function DateField({
   label,
   yearId,
@@ -40,6 +46,12 @@ export function DateField({
   /** 入力の途中では、まだ間違いとして知らせない */
   const [visited, setVisited] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  /** 変換を確定する前の文字。途中で書き換えると入力が壊れるため、そのまま見せる */
+  const [composing, setComposing] = useState<{
+    part: DatePart;
+    text: string;
+  } | null>(null);
+  const inputs = useRef<Partial<Record<DatePart, HTMLInputElement | null>>>({});
 
   /** 開いたときと同じ日付なら、元の書き方のまま返す */
   const savedValue = (value: string) =>
@@ -51,6 +63,24 @@ export function DateField({
     setDraft(next);
     const { value, error } = readDraft(next);
     onChange(error ? value : savedValue(value), error ?? null);
+  };
+  /** 入力を反映する。次の欄へ移ってよければ true */
+  const enter = (part: DatePart, input: HTMLInputElement) => {
+    const atEnd = input.selectionStart === input.value.length;
+    const entered = enterPart(draft, part, input.value);
+    if (entered.draft === draft) {
+      // 区切りだけが入力されたときは、表示が元の数字に戻ってから選び直す
+      setTimeout(() => moveTo(part));
+      return false;
+    }
+    changeDraft(entered.draft);
+    return atEnd && entered.advance;
+  };
+  /** 移った先に入力があれば、そのまま打ち直せるように選んでおく */
+  const moveTo = (part: DatePart | undefined) => {
+    const input = part && inputs.current[part];
+    input?.focus();
+    input?.select();
   };
   const changeText = (next: string) => {
     setText(next);
@@ -87,7 +117,7 @@ export function DateField({
             autoComplete="off"
           />
           <button type="button" className="link" onClick={leaveFree}>
-            年月日を選ぶ
+            年月日で入力
           </button>
         </div>
         {converted && !confirming && (
@@ -107,7 +137,7 @@ export function DateField({
           <div className="caution" role="alert">
             <p>
               「{text}
-              」は、年月日の選択に直せません。切り替えると、この内容は消えます。
+              」は、年月日の数字に直せません。切り替えると、この内容は消えます。
             </p>
             <div className="dialog-actions">
               <button type="button" onClick={() => setConfirming(false)}>
@@ -125,7 +155,13 @@ export function DateField({
 
   const showsError = visited && result.error !== undefined;
   return (
-    <fieldset className="date-field full" onBlur={() => setVisited(true)}>
+    <fieldset
+      className="date-field full"
+      onBlur={(e) => {
+        // 年から月へ移っただけなら、まだ入力の途中とみなす
+        if (!e.currentTarget.contains(e.relatedTarget)) setVisited(true);
+      }}
+    >
       <legend>{label}</legend>
       <div className="date-row">
         <select
@@ -139,57 +175,45 @@ export function DateField({
             <option key={calendar}>{calendar}</option>
           ))}
         </select>
-        <label>
-          <input
-            id={yearId}
-            className="date-year"
-            aria-label={`${label}の年`}
-            aria-invalid={showsError || undefined}
-            value={draft.year}
-            onChange={(e) =>
-              changeDraft({
-                ...draft,
-                year: e.target.value,
-                westernYear: undefined,
-              })
-            }
-            autoComplete="off"
-          />
-          年
-        </label>
-        <label>
-          <select
-            aria-label={`${label}の月`}
-            value={draft.month}
-            onChange={(e) =>
-              changeDraft({
-                ...draft,
-                month: e.target.value,
-                day: e.target.value ? draft.day : "",
-              })
-            }
-          >
-            <option value="">--</option>
-            {numbers(12).map((month) => (
-              <option key={month}>{month}</option>
-            ))}
-          </select>
-          月
-        </label>
-        <label>
-          <select
-            aria-label={`${label}の日`}
-            value={draft.day}
-            disabled={!draft.month}
-            onChange={(e) => changeDraft({ ...draft, day: e.target.value })}
-          >
-            <option value="">--</option>
-            {numbers(31).map((day) => (
-              <option key={day}>{day}</option>
-            ))}
-          </select>
-          日
-        </label>
+        {PARTS.map(({ part, unit, next }) => (
+          <label key={part}>
+            <input
+              ref={(input) => {
+                inputs.current[part] = input;
+              }}
+              id={part === (result.errorPart ?? "year") ? yearId : undefined}
+              className={part === "year" ? "date-year" : "date-part"}
+              aria-label={`${label}の${unit}`}
+              aria-invalid={
+                (showsError && part === result.errorPart) || undefined
+              }
+              inputMode="numeric"
+              placeholder={`例: ${part === "year" ? exampleYear(draft.calendar) : part === "month" ? "4" : "15"}`}
+              value={composing?.part === part ? composing.text : draft[part]}
+              onChange={(e) => {
+                const native = e.nativeEvent as InputEvent;
+                if (native.isComposing) {
+                  setComposing({ part, text: e.target.value });
+                  return;
+                }
+                const complete = enter(part, e.target);
+                // 消したときに、勝手に次へ移らないようにする
+                if (complete && native.inputType?.startsWith("insert")) {
+                  moveTo(next);
+                }
+              }}
+              onCompositionEnd={(e) => {
+                setComposing(null);
+                // 変換の確定が終わってから移る
+                if (enter(part, e.currentTarget)) {
+                  setTimeout(() => moveTo(next));
+                }
+              }}
+              autoComplete="off"
+            />
+            {unit}
+          </label>
+        ))}
         <button type="button" className="link" onClick={toFree}>
           自由に書く
         </button>

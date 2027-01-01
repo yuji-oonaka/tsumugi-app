@@ -56,12 +56,12 @@ const DATE_FIELDS = {
 type DateKey = keyof typeof DATE_FIELDS;
 const SHORT_FIELDS: Field[] = [
   { key: "era", label: "時代", hint: "例: 昭和（主に生きた時代）" },
-  { key: "job", label: "職業" },
+  { key: "job", label: "職業", hint: "例: 大工" },
   { key: "role", label: "続柄・立場のメモ", hint: "例: 長男、本家3代目" },
 ];
 
 const LONG_FIELDS: Field[] = [
-  { key: "trait", label: "個性・特徴" },
+  { key: "trait", label: "個性・特徴", hint: "例: 手先が器用" },
   { key: "photoNote", label: "写真メモ", hint: "例: アルバム1冊目" },
 ];
 
@@ -227,6 +227,7 @@ export function PersonDialog({
             <input
               ref={nameInput}
               value={person.familyName}
+              placeholder="例: 山田"
               onChange={(e) => changeName({ familyName: e.target.value })}
               autoComplete="off"
               autoFocus
@@ -236,6 +237,7 @@ export function PersonDialog({
             名
             <input
               value={person.givenName}
+              placeholder="例: 太郎"
               onChange={(e) => changeName({ givenName: e.target.value })}
               autoComplete="off"
             />
@@ -338,6 +340,7 @@ export function PersonDialog({
                 旧姓
                 <input
                   value={person.maidenName}
+                  placeholder="例: 佐藤"
                   onChange={(e) => change({ maidenName: e.target.value })}
                   autoComplete="off"
                 />
