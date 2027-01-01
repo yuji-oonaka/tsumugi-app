@@ -9,6 +9,7 @@ interface ToolbarProps {
   isSample: boolean;
   locked: boolean;
   undoLabel: string | null;
+  redoLabel: string | null;
   /** 編集一覧を開いている */
   listOpen: boolean;
   message: string;
@@ -24,12 +25,13 @@ interface ToolbarProps {
   onExportHtml: () => void;
   onAddPerson: () => void;
   onUndo: () => void;
+  onRedo: () => void;
   onToggleList: () => void;
   onShowLicenses: () => void;
 }
 
 export function Toolbar(props: ToolbarProps) {
-  const { people, mode, topId, isSample, locked, undoLabel } = props;
+  const { people, mode, topId, isSample, locked, undoLabel, redoLabel } = props;
   const message = isSample ? "" : props.message;
   return (
     <header className="toolbar">
@@ -103,6 +105,14 @@ export function Toolbar(props: ToolbarProps) {
               onClick={props.onUndo}
             >
               元に戻す
+            </button>
+            <button
+              type="button"
+              disabled={isSample || redoLabel === null}
+              title={redoLabel ? `${redoLabel}をやり直す（Ctrl+Y）` : undefined}
+              onClick={props.onRedo}
+            >
+              やり直す
             </button>
           </div>
           <div className="tool-group" role="group" aria-label="保存・書き出し">

@@ -35,7 +35,7 @@ type DialogName =
 
 export function FamilyApp({ initial, storage }: FamilyAppProps) {
   const [store] = useState(() => createFamilyStore(initial.data, storage));
-  const { data, history, message } = useSyncExternalStore(
+  const { data, history, undone, message } = useSyncExternalStore(
     store.subscribe,
     store.getState,
   );
@@ -80,6 +80,13 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         setNotice(`元に戻せませんでした。データは変わっていません。${reason}`),
       );
   };
+  const redo = () => {
+    store
+      .redo()
+      .catch((reason: unknown) =>
+        setNotice(`やり直せませんでした。データは変わっていません。${reason}`),
+      );
+  };
   const saveView = (view: Pick<Settings, "topId" | "mode">) => {
     updateSettings(view).catch((reason: unknown) =>
       setNotice(`表示設定を保存できませんでした。${reason}`),
@@ -97,6 +104,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         locked={lock.locked}
         notice={notice}
         history={history}
+        redoLabel={undone[undone.length - 1]?.label ?? null}
         message={message}
         onViewChange={sample ? undefined : saveView}
         onDismissNotice={() => setNotice(null)}
@@ -110,6 +118,7 @@ export function FamilyApp({ initial, storage }: FamilyAppProps) {
         onExport={setDialog}
         onExportHtml={setHtmlTopId}
         onUndo={undo}
+        onRedo={redo}
         onShowLicenses={() => setDialog("licenses")}
         onApply={(label, change) => store.apply(label, change)}
       />

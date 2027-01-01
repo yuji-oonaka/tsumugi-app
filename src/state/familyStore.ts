@@ -11,17 +11,29 @@ export interface Step {
   before: FamilyData;
 }
 
+/** 元に戻した操作。やり直せるように、操作の直後のデータも持つ */
+export interface UndoneStep extends Step {
+  after: FamilyData;
+}
+
 export interface FamilyState {
   data: FamilyData;
   /** 元に戻せる操作。最後が直近。アプリを閉じると消える */
   history: readonly Step[];
+  /** やり直せる操作。最後が、次にやり直すもの。別の操作を保存すると消える */
+  undone: readonly UndoneStep[];
   /** 直近に保存した内容の説明 */
   message: string;
 }
 
 /** 家系図データの保持と保存。ファイルに書けてから、画面に反映する */
 export function createFamilyStore(initial: FamilyData, storage: Storage) {
-  let state: FamilyState = { data: initial, history: [], message: "" };
+  let state: FamilyState = {
+    data: initial,
+    history: [],
+    undone: [],
+    message: "",
+  };
   let saving = false;
   const listeners = new Set<() => void>();
 
@@ -57,6 +69,7 @@ export function createFamilyStore(initial: FamilyData, storage: Storage) {
             ...state.history,
             { label, at: Date.now(), before: state.data },
           ],
+          undone: [],
           message: `保存しました: ${label}`,
         },
         kind,
@@ -69,8 +82,25 @@ export function createFamilyStore(initial: FamilyData, storage: Storage) {
         {
           data: last.before,
           history: state.history.slice(0, -1),
+          undone: [...state.undone, { ...last, after: state.data }],
           message: `元に戻しました: ${last.label}`,
         },
+        "edit",
+      );
+    },
+    /** 最後に元に戻した操作をやり直し、その結果も保存する */
+    redo: async () => {
+      const last = state.undone[state.undone.length - 1];
+      if (!last) return;
+      const { after, ...step } = last;
+      await save(
+        {
+          data: after,
+          history: [...state.history, step],
+          undone: state.undone.slice(0, -1),
+          message: `やり直しました: ${step.label}`,
+        },
+        // 置き換えのやり直しでも、置き換え前の控えは最初の操作で作ってあるため増やさない
         "edit",
       );
     },

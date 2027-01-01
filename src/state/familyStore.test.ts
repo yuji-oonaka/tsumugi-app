@@ -110,6 +110,90 @@ describe("createFamilyStore", () => {
     expect(store.getState()).toBe(before);
   });
 
+  it("元に戻した操作を、戻した順と逆に1つずつやり直し、履歴も元どおりにする", async () => {
+    const { store, saveFamily, initial } = setup();
+    await store.apply("削除", (data) => removePerson(data, "p4"));
+    const first = store.getState().data;
+    await store.apply("追加", (data) => addPerson(data, person("new")));
+    const { data: second, history } = store.getState();
+
+    await store.undo();
+    await store.undo();
+    expect(store.getState().data).toEqual(initial);
+    expect(store.getState().undone.map((step) => step.label)).toEqual([
+      "追加",
+      "削除",
+    ]);
+
+    await store.redo();
+    expect(store.getState().data).toEqual(first);
+    expect(store.getState().message).toBe("やり直しました: 削除");
+    await store.redo();
+    expect(store.getState().data).toEqual(second);
+    expect(store.getState().history).toEqual(history);
+    expect(store.getState().undone).toEqual([]);
+    expect(saveFamily).toHaveBeenLastCalledWith(
+      serializeFamily(second),
+      "edit",
+    );
+
+    await store.undo();
+    expect(store.getState().data).toEqual(first);
+  });
+
+  it("やり直せる操作がなければ、何も保存しない", async () => {
+    const { store, saveFamily } = setup();
+    await store.apply("追加", (data) => addPerson(data, person("new")));
+    const before = store.getState();
+    await store.redo();
+    expect(store.getState()).toBe(before);
+    expect(saveFamily).toHaveBeenCalledOnce();
+  });
+
+  it("元に戻した後に別の操作を保存すると、やり直せなくなる", async () => {
+    const { store } = setup();
+    await store.apply("追加1", (data) => addPerson(data, person("x")));
+    await store.undo();
+    await store.apply("追加2", (data) => addPerson(data, person("y")));
+    const before = store.getState();
+    expect(before.undone).toEqual([]);
+    await store.redo();
+    expect(store.getState()).toBe(before);
+  });
+
+  it("新規作成をやり直しても、置き換え前の控えを増やさない", async () => {
+    const { store, saveFamily } = setup();
+    const empty = { people: [], relations: [] };
+    await store.apply("新規作成", () => empty, "replace");
+    await store.undo();
+    await store.redo();
+    expect(store.getState().data).toEqual(empty);
+    expect(saveFamily.mock.calls.map(([, kind]) => kind)).toEqual([
+      "replace",
+      "edit",
+      "edit",
+    ]);
+  });
+
+  it("元に戻した後の保存に失敗しても、やり直せる操作は残る", async () => {
+    const { store, saveFamily } = setup();
+    await store.apply("追加", (data) => addPerson(data, person("new")));
+    const added = store.getState().data;
+    await store.undo();
+    const before = store.getState();
+
+    saveFamily.mockRejectedValueOnce("書き込めません");
+    await expect(store.redo()).rejects.toBe("書き込めません");
+    saveFamily.mockRejectedValueOnce("書き込めません");
+    await expect(
+      store.apply("削除", (data) => removePerson(data, "p1")),
+    ).rejects.toBe("書き込めません");
+    expect(store.getState()).toBe(before);
+
+    await store.redo();
+    expect(store.getState().data).toEqual(added);
+  });
+
   it("保存が終わる前の操作は受け付けない", async () => {
     const { store, saveFamily } = setup();
     const add = (id: string) =>

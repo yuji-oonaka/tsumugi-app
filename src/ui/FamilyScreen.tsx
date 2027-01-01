@@ -34,6 +34,8 @@ interface FamilyScreenProps {
   notice: string | null;
   /** 元に戻せる操作。最後が直近 */
   history: readonly Step[];
+  /** 次にやり直す操作の名前。なければ null */
+  redoLabel: string | null;
   /** 直近に保存した内容の説明 */
   message: string;
   /** 中心の人か表示範囲が変わったとき。サンプル表示中は渡さない */
@@ -50,12 +52,13 @@ interface FamilyScreenProps {
   /** 今の中心の人を渡す */
   onExportHtml: (topId: string) => void;
   onUndo: () => void;
+  onRedo: () => void;
   onShowLicenses: () => void;
   onApply: ApplyChange;
 }
 
 export function FamilyScreen(props: FamilyScreenProps) {
-  const { data, isSample, locked, notice, history } = props;
+  const { data, isSample, locked, notice, history, redoLabel } = props;
   const [view, setView] = useState<View>({
     topId: props.initialView.topId,
     mode: props.initialView.mode,
@@ -124,7 +127,10 @@ export function FamilyScreen(props: FamilyScreenProps) {
     }
     setEditing(null);
   };
-  useUndoShortcut(canEdit && undoLabel !== null, props.onUndo);
+  useUndoShortcut(
+    canEdit && undoLabel !== null ? props.onUndo : null,
+    canEdit && redoLabel !== null ? props.onRedo : null,
+  );
 
   const selected = data.people.find((p) => p.id === selectedId);
   /** 1人だけで関係がない間、次の操作を案内する相手 */
@@ -142,6 +148,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         isSample={isSample}
         locked={locked}
         undoLabel={undoLabel}
+        redoLabel={redoLabel}
         listOpen={tab === "list"}
         message={props.message}
         onModeChange={(value) => changeView({ mode: value })}
@@ -156,6 +163,7 @@ export function FamilyScreen(props: FamilyScreenProps) {
         onExportHtml={() => props.onExportHtml(topId)}
         onAddPerson={addNewPerson}
         onUndo={props.onUndo}
+        onRedo={props.onRedo}
         onShowLicenses={props.onShowLicenses}
         onToggleList={() =>
           tab === "list" ? closePanel() : setOpenTab("list")
