@@ -2,8 +2,9 @@ import { compareBirth } from "./birthOrder";
 import { getRelatives, parentLinks } from "./relatives";
 import type { FamilyData, Gender, Relation } from "./types";
 
+/** extended は、おじ・おば、甥・姪、いとこ、配偶者の親、子の配偶者 */
 export type KinshipKind =
-  "self" | "spouse" | "ancestor" | "descendant" | "sibling";
+  "self" | "spouse" | "ancestor" | "descendant" | "sibling" | "extended";
 
 export interface Kinship {
   kind: KinshipKind;
@@ -21,6 +22,10 @@ const SPOUSE: Names = ["夫", "妻", "配偶者"];
 const OLDER_SIBLING: Names = ["兄", "姉", "兄弟姉妹"];
 const YOUNGER_SIBLING: Names = ["弟", "妹", "兄弟姉妹"];
 const SIBLING: Names = ["兄弟", "姉妹", "兄弟姉妹"];
+const PARENTS_SIBLING: Names = ["おじ", "おば", "おじ・おば"];
+const SIBLINGS_CHILD: Names = ["甥", "姪", "甥・姪"];
+const SPOUSES_PARENT: Names = ["義父", "義母", "義父母"];
+const CHILDS_SPOUSE: Names = ["子の夫", "子の妻", "子の配偶者"];
 const same = (name: string): Names => [name, name, name];
 
 /** 1世代離れるごとの呼び方。これより遠い人は「先祖」「子孫」とする */
@@ -69,8 +74,9 @@ function traceLine(
 
 /**
  * 本人（中心の人）から見た続柄を、人物IDごとに求める。
- * 対象は配偶者・兄弟姉妹・直系の先祖と子孫（養親子を含む）だけで、
- * おじ・おばや、先祖・子孫の配偶者などは含めない。
+ * 対象は配偶者・兄弟姉妹・直系の先祖と子孫（養親子を含む）と、
+ * おじ・おば、甥・姪、いとこ、配偶者の親、子の配偶者だけで、
+ * 大おじや、兄弟姉妹の配偶者などは含めない。
  * 渡されたデータにある性別と生年月日だけで判断し、わからなければ中立の呼び方にする。
  */
 export function getKinships(
@@ -89,7 +95,10 @@ export function getKinships(
     });
 
   // 複数に当てはまる場合は後のものが残る。線と同じく、親子・配偶・兄弟姉妹の順に優先する
-  const { siblings, spouses } = getRelatives(relations, topId);
+  const { parents, children, siblings, spouses } = getRelatives(
+    relations,
+    topId,
+  );
   for (const id of siblings) {
     const order = compareBirth(personById.get(id)?.birth ?? "", top.birth);
     const names =
@@ -106,5 +115,34 @@ export function getKinships(
     assign(id, "ancestor", member.adopted ? ADOPTIVE_PARENT : names);
   }
   assign(topId, "self", same("本人"));
+
+  // ここからは先のものを優先し、まだ続柄のない人だけに付ける。
+  // 途中の人も、その続柄に決まった人だけをたどる。妻の親の養子になった人から見て、
+  // 妻は兄弟姉妹にも当たるが、妻の連れ子を甥・姪とはしない
+  const extend = (
+    via: readonly string[],
+    role: "parents" | "children" | "spouses" | "siblings",
+    names: Names,
+  ): string[] => {
+    const added: string[] = [];
+    for (const viaId of via) {
+      for (const next of getRelatives(relations, viaId)[role]) {
+        const id = typeof next === "string" ? next : next.id;
+        if (result.has(id)) continue;
+        assign(id, "extended", names);
+        added.push(id);
+      }
+    }
+    return added;
+  };
+  const only = (ids: readonly string[], kind: KinshipKind) =>
+    ids.filter((id) => result.get(id)?.kind === kind);
+  const idsOf = (links: readonly { id: string }[]) => links.map(({ id }) => id);
+
+  const auntsAndUncles = extend(idsOf(parents), "siblings", PARENTS_SIBLING);
+  extend(only(siblings, "sibling"), "children", SIBLINGS_CHILD);
+  extend(auntsAndUncles, "children", same("いとこ"));
+  extend(only(spouses, "spouse"), "parents", SPOUSES_PARENT);
+  extend(idsOf(children), "spouses", CHILDS_SPOUSE);
   return result;
 }

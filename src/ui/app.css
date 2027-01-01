@@ -451,7 +451,7 @@ button.danger:not(:disabled):hover {
   padding: 0 8px;
   color: #fff;
   font-size: 12px;
-  /* 兄弟姉妹には、文字だけを付けて色は付けない */
+  /* 兄弟姉妹やおじ・おばなどには、文字だけを付けて色は付けない */
   background: var(--mark, var(--ink-soft));
   border-radius: 4px;
 }

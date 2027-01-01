@@ -34,6 +34,7 @@ describe("getKinships", () => {
       p2: "祖母",
       p4: "父",
       p5: "母",
+      p6: "おば",
       p7: "本人",
       p8: "妹",
       p9: "弟",
@@ -41,6 +42,7 @@ describe("getKinships", () => {
     expect(labels(sample, "p4")).toEqual({
       p1: "父",
       p2: "母",
+      p3: "おじ",
       p4: "本人",
       p5: "妻",
       p6: "妹",
@@ -134,28 +136,176 @@ describe("getKinships", () => {
     });
   });
 
-  it("先祖・子孫の配偶者や、配偶者の親と連れ子、おじ・おばは含めない", () => {
+  it.each([
+    [male, ["おじ", "甥", "いとこ", "義父", "子の夫"]],
+    [female, ["おば", "姪", "いとこ", "義母", "子の妻"]],
+    [{}, ["おじ・おば", "甥・姪", "いとこ", "義父母", "子の配偶者"]],
+  ])("おじ・おばから子の配偶者までを、性別で呼び分ける: %o", (gender, names) => {
+    const ids = ["uncle", "nephew", "cousin", "spousesParent", "childsSpouse"];
     const data = family(
-      { me: {}, f: {}, stepmother: {}, uncle: {}, gp: {}, c: {} },
+      {
+        ...Object.fromEntries(
+          ["me", "gp", "f", "b", "s", "c"].map((id) => [id, {}]),
+        ),
+        ...Object.fromEntries(ids.map((id) => [id, gender])),
+      },
       [
-        relation("r1", "parent_child", "f", "me"),
-        relation("r2", "spouse", "f", "stepmother"),
-        relation("r3", "parent_child", "gp", "f"),
-        relation("r4", "parent_child", "gp", "uncle"),
-        relation("r5", "parent_child", "me", "c"),
-        relation("r6", "spouse", "c", "childInLaw"),
-        relation("r7", "spouse", "me", "wife"),
-        relation("r8", "parent_child", "wifesParent", "wife"),
-        relation("r9", "parent_child", "wife", "stepchild"),
+        relation("r1", "parent_child", "gp", "f"),
+        relation("r2", "parent_child", "gp", "uncle"),
+        relation("r3", "parent_child", "f", "me"),
+        relation("r4", "parent_child", "f", "b"),
+        relation("r5", "parent_child", "b", "nephew"),
+        relation("r6", "parent_child", "uncle", "cousin"),
+        relation("r7", "spouse", "me", "s"),
+        relation("r8", "parent_child", "spousesParent", "s"),
+        relation("r9", "parent_child", "me", "c"),
+        relation("r10", "spouse", "childsSpouse", "c"),
       ],
     );
-    expect(Object.keys(labels(data, "me")).sort()).toEqual([
-      "c",
-      "f",
-      "gp",
-      "me",
-      "wife",
+    const result = labels(data, "me");
+    expect(ids.map((id) => result[id])).toEqual(names);
+    expect(getKinships(data, "me").get("uncle")?.kind).toBe("extended");
+  });
+
+  it("養親子や、片方の親だけが同じ兄弟姉妹、直接登録した兄弟姉妹を通しても区別しない", () => {
+    const data = family(
+      {
+        ...Object.fromEntries(
+          ["me", "gp", "gm", "f", "b", "s", "c"].map((id) => [id, {}]),
+        ),
+        half: male,
+        direct: female,
+        cousin: {},
+        nephew: male,
+        spousesParent: female,
+        childsSpouse: male,
+      },
+      [
+        relation("r1", "adopt", "f", "me"),
+        relation("r2", "parent_child", "gp", "f"),
+        relation("r3", "parent_child", "gm", "f"),
+        relation("r4", "parent_child", "gp", "half"),
+        relation("r5", "sibling", "direct", "f"),
+        relation("r6", "adopt", "direct", "cousin"),
+        relation("r7", "sibling", "me", "b"),
+        relation("r8", "adopt", "b", "nephew"),
+        relation("r9", "spouse", "me", "s"),
+        relation("r10", "adopt", "spousesParent", "s"),
+        relation("r11", "adopt", "me", "c"),
+        relation("r12", "spouse", "c", "childsSpouse"),
+      ],
+    );
+    expect(labels(data, "me")).toMatchObject({
+      half: "おじ",
+      direct: "おば",
+      cousin: "いとこ",
+      nephew: "甥",
+      spousesParent: "義母",
+      childsSpouse: "子の夫",
+    });
+  });
+
+  it("いとこと結婚していれば、相手は配偶者、その親はおじ・おばを優先する", () => {
+    const data = family({ me: {}, gp: {}, f: {}, uncle: male, wife: female }, [
+      relation("r1", "parent_child", "gp", "f"),
+      relation("r2", "parent_child", "gp", "uncle"),
+      relation("r3", "parent_child", "f", "me"),
+      relation("r4", "parent_child", "uncle", "wife"),
+      relation("r5", "spouse", "me", "wife"),
     ]);
+    expect(labels(data, "me")).toMatchObject({ uncle: "おじ", wife: "妻" });
+  });
+
+  it("婿養子から見て、妻の連れ子は甥・姪にせず、妻のきょうだいの子は甥・姪にする", () => {
+    const data = family(
+      {
+        me: male,
+        wife: female,
+        wifesFather: male,
+        stepchild: female,
+        brother: male,
+        niece: female,
+      },
+      [
+        relation("r1", "spouse", "me", "wife"),
+        relation("r2", "parent_child", "wifesFather", "wife"),
+        relation("r3", "adopt", "wifesFather", "me"),
+        relation("r4", "parent_child", "wife", "stepchild"),
+        relation("r5", "parent_child", "wifesFather", "brother"),
+        relation("r6", "parent_child", "brother", "niece"),
+      ],
+    );
+    expect(labels(data, "me")).toEqual({
+      me: "本人",
+      wife: "妻",
+      wifesFather: "養父",
+      brother: "兄弟",
+      niece: "姪",
+    });
+    // 妻の父から見た婿養子は、子の夫ではなく養子
+    expect(labels(data, "wifesFather").me).toBe("養子");
+  });
+
+  it("祖父の養子になった人から見て、父は父のまま、父のきょうだいは兄弟姉妹にする", () => {
+    const data = family(
+      { me: {}, gp: male, f: male, aunt: female, child: {}, sister: female },
+      [
+        relation("r1", "parent_child", "gp", "f"),
+        relation("r2", "parent_child", "gp", "aunt"),
+        relation("r3", "parent_child", "f", "me"),
+        relation("r4", "adopt", "gp", "me"),
+        relation("r5", "parent_child", "aunt", "child"),
+        relation("r6", "parent_child", "f", "sister"),
+      ],
+    );
+    expect(labels(data, "me")).toEqual({
+      me: "本人",
+      gp: "養父",
+      f: "父",
+      aunt: "姉妹",
+      child: "甥・姪",
+      sister: "姉妹",
+    });
+  });
+
+  it("大おじ、はとこ、おじ・兄弟姉妹・孫の配偶者、配偶者の兄弟姉妹、継親、連れ子は含めない", () => {
+    const pairs: [Relation["type"], string, string][] = [
+      ["parent_child", "ggp", "gp"],
+      ["parent_child", "ggp", "greatUncle"],
+      ["parent_child", "greatUncle", "parentsCousin"],
+      ["parent_child", "parentsCousin", "secondCousin"],
+      ["parent_child", "gp", "f"],
+      ["parent_child", "gp", "uncle"],
+      ["spouse", "uncle", "unclesWife"],
+      ["parent_child", "uncle", "cousin"],
+      ["parent_child", "cousin", "cousinsChild"],
+      ["parent_child", "f", "me"],
+      ["spouse", "f", "stepmother"],
+      ["parent_child", "f", "b"],
+      ["spouse", "b", "brothersWife"],
+      ["parent_child", "b", "nephew"],
+      ["parent_child", "nephew", "grandNephew"],
+      ["spouse", "me", "wife"],
+      ["parent_child", "wifesGrandparent", "wifesParent"],
+      ["parent_child", "wifesParent", "wife"],
+      ["parent_child", "wifesParent", "wifesSibling"],
+      ["parent_child", "wife", "stepchild"],
+      ["parent_child", "me", "c"],
+      ["spouse", "c", "childsSpouse"],
+      ["parent_child", "childsSpouse", "childsStepchild"],
+      ["parent_child", "c", "grandchild"],
+      ["spouse", "grandchild", "grandchildsSpouse"],
+    ];
+    const data = family(
+      Object.fromEntries(pairs.flat().map((id) => [id, {}])),
+      pairs.map(([type, from, to], i) => relation(`r${i}`, type, from, to)),
+    );
+    expect(Object.keys(labels(data, "me")).sort()).toEqual(
+      [
+        ...["me", "f", "gp", "ggp", "c", "grandchild", "wife", "b"],
+        ...["uncle", "nephew", "cousin", "wifesParent", "childsSpouse"],
+      ].sort(),
+    );
   });
 
   it("中心の人がいなければ、続柄を付けない", () => {
@@ -182,12 +332,12 @@ describe("getKinships", () => {
       published(["gender", "birth"]),
     ];
     expect(neutral).toEqual([
-      ...["親", "親", undefined, "本人", "配偶者"],
+      ...["親", "親", "おじ・おば", "本人", "配偶者"],
       ...["兄弟姉妹", "子", "子", "養子"],
     ]);
     // 名前を伏せた人（先頭）は、性別を含めても中立のままにする
     expect(withGender.slice(0, 6)).toEqual([
-      ...["親", "母", undefined, "本人", "妻", "姉妹"],
+      ...["親", "母", "おじ", "本人", "妻", "姉妹"],
     ]);
     expect(withBoth[5]).toBe("妹");
   });
