@@ -3,6 +3,7 @@
 家族・親族の情報を整理し、見て、共有するための、Windows向けの家系図アプリです。データは使っているPCの中に保存し、アプリが外部と通信することはありません。見るだけの家系図を1つのHTMLファイルに書き出して、スマホなどで見てもらうこともできます。
 
 - 使い方: [ご利用ガイド（v0.4.0）](docs/user-guide-v0.4.0.md)
+- 版ごとの変更: [リリースノート](docs/release-notes.md)
 - 仕様: [specification-v5.md](specification-v5.md)（仕様の正本）
 - Git運用と配布の手順: [docs/git-workflow.md](docs/git-workflow.md)
 - ソースコードの構成: [src/README.md](src/README.md)
